@@ -1,9 +1,53 @@
+import { useRef, useState, type ChangeEvent } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { User } from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { Input } from '../components/Input';
 import { Button } from '../components/Button';
-import { User } from 'lucide-react';
+import { profileSchema, type ProfileFormData } from '../schemas/forms';
+import { useAuth } from '../hooks/useAuth';
 
 export function Profile() {
+  const { user, updateProfile } = useAuth();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | undefined>(user?.avatar);
+  const [saved, setSaved] = useState(false);
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<ProfileFormData>({
+    resolver: zodResolver(profileSchema),
+    defaultValues: {
+      name: user?.name ?? '',
+      phone: user?.phone ?? '',
+      city: user?.city ?? '',
+      about: user?.about ?? '',
+    },
+  });
+
+  function handleAvatarChange(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setAvatarPreview(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function onSubmit(data: ProfileFormData) {
+    updateProfile({
+      ...data,
+      avatar: avatarPreview,
+    });
+    setSaved(true);
+    setTimeout(() => setSaved(false), 3000);
+  }
   return (
     <Layout showUser>
       <section className="flex w-full max-w-lg flex-col items-center gap-6 py-4">
@@ -11,14 +55,34 @@ export function Profile() {
           Esse é o perfil que aparece para responsáveis ou ONGs que recebem sua mensagem.
         </h1>
 
-        <form className="flex w-full flex-col items-center gap-4 rounded-lg bg-gray-light p-6 md:p-8">
+        <form onSubmit={handleSubmit(onSubmit)} className="flex w-full flex-col items-center gap-4 rounded-lg bg-gray-light p-6 md:p-8">
           <h2 className="text-lg font-semibold text-gray-dark">Perfil</h2>
 
           <div className="flex flex-col items-center gap-2">
-            <div className="flex h-20 w-20 items-center justify-center rounded-full bg-white text-gray-medium shadow-sm">
-              <User size={40} />
-            </div>
-            <button type="button" className="text-xs text-coral hover:underline cursor-pointer">
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-white text-gray-medium shadow-sm cursor-pointer"
+              aria-label="Alterar foto de perfil"
+            >
+              {avatarPreview ? (
+                <img src={avatarPreview} alt="Foto de perfil" className="h-full w-full object-cover" />
+              ) : (
+                <User size={40} />
+              )}
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleAvatarChange}
+              className="hidden"
+            />
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="text-xs text-coral hover:underline cursor-pointer"
+            >
               Clique na foto para editar
             </button>
           </div>
@@ -29,6 +93,8 @@ export function Profile() {
             labelColor="primary"
             placeholder="Joana Magalhães"
             className="bg-white"
+            error={errors.name?.message}
+            {...register('name')}
           />
           <Input
             id="profilePhone"
@@ -37,6 +103,7 @@ export function Profile() {
             labelColor="primary"
             placeholder="55 11 xxxxxxxxx"
             className="bg-white"
+            {...register('phone')}
           />
           <Input
             id="profileCity"
@@ -44,6 +111,7 @@ export function Profile() {
             labelColor="primary"
             placeholder="São Paulo"
             className="bg-white"
+            {...register('city')}
           />
 
           <div className="flex w-full flex-col gap-1.5">
@@ -55,8 +123,11 @@ export function Profile() {
               rows={4}
               placeholder="Conte um pouco sobre você..."
               className="w-full resize-none rounded-md bg-white px-4 py-3 text-sm text-gray-dark shadow-sm outline-none placeholder:text-gray-medium focus:ring-2 focus:ring-primary/40"
+              {...register('about')}
             />
           </div>
+
+          {saved && <p className="text-sm font-medium text-secondary">Perfil atualizado com sucesso!</p>}
 
           <Button type="submit" className="mt-2">
             Salvar
