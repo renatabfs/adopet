@@ -1,9 +1,23 @@
-function App() {
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { Home } from './pages/Home';
+import { Register } from './pages/Register';
+import { Login } from './pages/Login';
+import { Pets } from './pages/Pets';
+import { Contact } from './pages/Contact';
+import { Profile } from './pages/Profile';
+
+export function App() {
   return (
-    <main>
-      <h1>AdoPet</h1>
-      <p>Encontre seu novo melhor amigo!</p>
-    </main>
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/cadastro" element={<Register />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/pets" element={<Pets />} />
+        <Route path="/contato" element={<Contact />} />
+        <Route path="/perfil" element={<Profile />} />
+      </Routes>
+    </BrowserRouter>
   );
 }
 
