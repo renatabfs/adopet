@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
+import { ProtectedRoute } from './routes/ProtectedRoute';
 import { Home } from './pages/Home';
 import { Register } from './pages/Register';
 import { Login } from './pages/Login';
@@ -15,9 +16,12 @@ export function App() {
           <Route path="/" element={<Home />} />
           <Route path="/cadastro" element={<Register />} />
           <Route path="/login" element={<Login />} />
-          <Route path="/pets" element={<Pets />} />
-          <Route path="/contato" element={<Contact />} />
-          <Route path="/perfil" element={<Profile />} />
+
+          <Route element={<ProtectedRoute />}>
+            <Route path="/pets" element={<Pets />} />
+            <Route path="/contato" element={<Contact />} />
+            <Route path="/perfil" element={<Profile />} />
+          </Route>
         </Routes>
       </BrowserRouter>
     </AuthProvider>
