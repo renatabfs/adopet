@@ -19,7 +19,7 @@ export function Header({ showUser = false, userAvatar }: HeaderProps) {
     <header className="relative z-20 flex w-full items-center justify-between px-6 py-8 md:px-12 lg:px-20">
       <div className="flex items-center gap-8 md:gap-12">
         <Link to="/" aria-label="Página inicial AdoPet">
-          <Logo variant="cream" className="text-2xl md:text-3xl" />
+          <Logo variant="cream" className="h-[31px] w-[128px] md:h-[31px]" />
         </Link>
 
         <nav className="flex items-center gap-6" aria-label="Navegação principal">
