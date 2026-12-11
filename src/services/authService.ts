@@ -1,104 +1,122 @@
+import { supabase } from './supabase';
 import type {
-    LoginPayload,
-    RegisterPayload,
-    StoredUser,
-    UpdateProfilePayload,
-    User,
-  } from '../types/auth';
-  
-  const USERS_KEY = '@adopet:users';
-  const SESSION_KEY = '@adopet:session';
-  
-  function obfuscatePassword(password: string): string {
-    return btoa(unescape(encodeURIComponent(password)));
+  LoginPayload,
+  RegisterPayload,
+  UpdateProfilePayload,
+  User,
+} from '../types/auth';
+
+async function fetchProfile(userId: string, email: string): Promise<User> {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, name, phone, city, about, avatar_path')
+    .eq('id', userId)
+    .single();
+
+  if (error || !data) {
+    throw new Error('Não foi possível carregar os dados do perfil.');
   }
-  
-  function getStoredUsers(): StoredUser[] {
-    const raw = localStorage.getItem(USERS_KEY);
-    if (!raw) return [];
-    try {
-      return JSON.parse(raw) as StoredUser[];
-    } catch {
-      return [];
+
+  return {
+    id: data.id,
+    email,
+    name: data.name,
+    phone: data.phone ?? undefined,
+    city: data.city ?? undefined,
+    about: data.about ?? undefined,
+    avatar: data.avatar_path ?? undefined,
+  };
+}
+
+export const authService = {
+  async getSession(): Promise<User | null> {
+    const {
+      data: { session },
+      error,
+    } = await supabase.auth.getSession();
+
+    if (error || !session?.user) {
+      return null;
     }
-  }
-  
-  function saveStoredUsers(users: StoredUser[]): void {
-    localStorage.setItem(USERS_KEY, JSON.stringify(users));
-  }
-  
-  function toPublicUser(stored: StoredUser): User {
-    const { passwordHash: _, ...user } = stored;
-    return user;
-  }
-  
-  export const authService = {
-    getSession(): User | null {
-      const raw = localStorage.getItem(SESSION_KEY);
-      if (!raw) return null;
-      try {
-        return JSON.parse(raw) as User;
-      } catch {
-        return null;
-      }
-    },
-  
-    register(payload: RegisterPayload): User {
-      const users = getStoredUsers();
-      const exists = users.some((u) => u.email.toLowerCase() === payload.email.toLowerCase());
-  
-      if (exists) {
+
+    return fetchProfile(session.user.id, session.user.email ?? '');
+  },
+
+  async register(payload: RegisterPayload): Promise<User> {
+    const { data, error } = await supabase.auth.signUp({
+      email: payload.email,
+      password: payload.password,
+      options: {
+        data: { name: payload.name },
+      },
+    });
+
+    if (error) {
+      if (error.message.includes('already registered')) {
         throw new Error('Já existe uma conta cadastrada com este e-mail.');
       }
-  
-      const newUser: StoredUser = {
-        id: crypto.randomUUID(),
-        name: payload.name,
-        email: payload.email,
-        passwordHash: obfuscatePassword(payload.password),
-      };
-  
-      saveStoredUsers([...users, newUser]);
-      const publicUser = toPublicUser(newUser);
-      localStorage.setItem(SESSION_KEY, JSON.stringify(publicUser));
-      return publicUser;
-    },
-  
-    login(payload: LoginPayload): User {
-      const users = getStoredUsers();
-      const found = users.find((u) => u.email.toLowerCase() === payload.email.toLowerCase());
-  
-      if (!found || found.passwordHash !== obfuscatePassword(payload.password)) {
+      throw new Error(error.message || 'Erro ao criar conta.');
+    }
+
+    if (!data.user) {
+      throw new Error('Não foi possível concluir o cadastro.');
+    }
+
+    return fetchProfile(data.user.id, data.user.email ?? payload.email);
+  },
+
+  async login(payload: LoginPayload): Promise<User> {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: payload.email,
+      password: payload.password,
+    });
+
+    if (error) {
+      if (error.message.includes('Invalid login credentials')) {
         throw new Error('E-mail ou senha inválidos.');
       }
-  
-      const publicUser = toPublicUser(found);
-      localStorage.setItem(SESSION_KEY, JSON.stringify(publicUser));
-      return publicUser;
-    },
-  
-    updateProfile(userId: string, payload: UpdateProfilePayload): User {
-      const users = getStoredUsers();
-      const index = users.findIndex((u) => u.id === userId);
-  
-      if (index === -1) {
-        throw new Error('Usuário não encontrado.');
-      }
-  
-      const updated: StoredUser = {
-        ...users[index],
-        ...payload,
-      };
-  
-      users[index] = updated;
-      saveStoredUsers(users);
-  
-      const publicUser = toPublicUser(updated);
-      localStorage.setItem(SESSION_KEY, JSON.stringify(publicUser));
-      return publicUser;
-    },
-  
-    logout(): void {
-      localStorage.removeItem(SESSION_KEY);
-    },
-  };
+      throw new Error(error.message || 'Erro ao fazer login.');
+    }
+
+    if (!data.user) {
+      throw new Error('Usuário não encontrado.');
+    }
+
+    return fetchProfile(data.user.id, data.user.email ?? payload.email);
+  },
+
+  async updateProfile(userId: string, payload: UpdateProfilePayload): Promise<User> {
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      throw new Error('Sessão expirada. Faça login novamente.');
+    }
+
+    const { avatar, ...rest } = payload;
+    const dbPayload = {
+      ...rest,
+      ...(avatar !== undefined ? { avatar_path: avatar } : {}),
+    };
+
+    const { error } = await supabase
+      .from('profiles')
+      .update(dbPayload)
+      .eq('id', userId);
+
+    if (error) {
+      throw new Error('Erro ao atualizar perfil.');
+    }
+
+    return fetchProfile(userId, user.email ?? '');
+  },
+
+  async logout(): Promise<void> {
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      throw new Error('Erro ao sair da conta.');
+    }
+  },
+};
