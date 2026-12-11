@@ -22,15 +22,16 @@ export function Register() {
     resolver: zodResolver(registerSchema),
   });
 
-  function onSubmit(data: RegisterFormData) {
+  async function onSubmit(data: RegisterFormData) {
     setAuthError('');
     try {
-      registerUser({ name: data.name, email: data.email, password: data.password });
+      await registerUser({ name: data.name, email: data.email, password: data.password });
       navigate('/pets');
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Erro ao cadastrar.');
     }
   }
+
   return (
     <Layout showPaws>
       <section className="flex w-full max-w-md flex-col items-center gap-6 py-4 text-center">
