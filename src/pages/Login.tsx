@@ -22,15 +22,16 @@ export function Login() {
     resolver: zodResolver(loginSchema),
   });
 
-  function onSubmit(data: LoginFormData) {
+  async function onSubmit(data: LoginFormData) {
     setAuthError('');
     try {
-      login(data);
+      await login(data);
       navigate('/pets');
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Erro ao fazer login.');
     }
   }
+
   return (
     <Layout showPaws>
       <section className="flex w-full max-w-md flex-col items-center gap-6 py-8 text-center">
