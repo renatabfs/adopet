@@ -6,5 +6,5 @@ export interface Pet {
   temperament: string;
   location: string;
   image?: string;
-  accentColor: 'coral' | 'secondary' | 'primary';
+  accentColor?: 'coral' | 'secondary' | 'primary';
 }
