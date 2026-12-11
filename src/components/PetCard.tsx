@@ -16,7 +16,7 @@ export function PetCard({ pet }: PetCardProps) {
   return (
     <article className="flex items-center gap-4 rounded-md bg-gray-light p-4 shadow-xs transition-shadow hover:shadow-md">
       <div
-        className={`flex h-28 w-28 shrink-0 items-center justify-center rounded-full ${ACCENT_MAP[pet.accentColor]} text-3xl font-bold text-white`}
+        className={`flex h-28 w-28 shrink-0 items-center justify-center rounded-full ${ACCENT_MAP[pet.accentColor ?? 'primary']} text-3xl font-bold text-white`}
       >
         {pet.image ? (
           <img src={pet.image} alt={pet.name} className="h-full w-full rounded-full object-cover" />
