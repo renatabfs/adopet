@@ -7,7 +7,7 @@ interface HeaderProps {
   showUser?: boolean;
 }
 
-export function Header({ showUser = false, userAvatar }: HeaderProps) {
+export function Header({ showUser = false }: HeaderProps) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -47,8 +47,8 @@ export function Header({ showUser = false, userAvatar }: HeaderProps) {
             className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border-2 border-secondary bg-white/10 text-secondary transition-transform hover:scale-105"
             aria-label="Perfil do usuário"
           >
-            {userAvatar ? (
-              <img src={userAvatar} alt="Foto de perfil" className="h-full w-full object-cover" />
+            {user?.avatar ? (
+              <img src={user.avatar} alt="Foto de perfil" className="h-full w-full object-cover" />
             ) : (
               <User size={22} />
             )}
