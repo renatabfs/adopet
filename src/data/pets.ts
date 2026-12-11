@@ -1,4 +1,13 @@
 import type { Pet } from '../types/pet';
+import dungaImg from '../assets/pets/dunga.png';
+import feliciaImg from '../assets/pets/felicia.png';
+import siriusImg from '../assets/pets/sirius.png';
+import fionaImg from '../assets/pets/fiona.png';
+import sidImg from '../assets/pets/sid.png';
+import yodaImg from '../assets/pets/yoda.png';
+import luaImg from '../assets/pets/lua.png';
+import amoraImg from '../assets/pets/amora.png';
+import zeldaImg from '../assets/pets/zelda.png';
 
 export const PETS_DATA: Pet[] = [
   {
@@ -8,7 +17,7 @@ export const PETS_DATA: Pet[] = [
     size: 'Porte pequeno',
     temperament: 'Calmo e educado',
     location: 'Rio de Janeiro (RJ)',
-    accentColor: 'coral',
+    image: dungaImg,
   },
   {
     id: '2',
@@ -16,8 +25,8 @@ export const PETS_DATA: Pet[] = [
     age: '3 meses',
     size: 'Porte pequeno',
     temperament: 'Ativa e carinhosa',
-    accentColor: 'secondary',
     location: 'Nova Iguaçu (RJ)',
+    image: feliciaImg,
   },
   {
     id: '3',
@@ -26,7 +35,7 @@ export const PETS_DATA: Pet[] = [
     size: 'Porte grande',
     temperament: 'Ativo e educado',
     location: 'Duque de Caxias (RJ)',
-    accentColor: 'primary',
+    image: siriusImg,
   },
   {
     id: '4',
@@ -35,7 +44,7 @@ export const PETS_DATA: Pet[] = [
     size: 'Porte pequeno',
     temperament: 'Calma e carinhosa',
     location: 'São Gonçalo (RJ)',
-    accentColor: 'coral',
+    image: fionaImg,
   },
   {
     id: '5',
@@ -44,7 +53,7 @@ export const PETS_DATA: Pet[] = [
     size: 'Porte médio/grande',
     temperament: 'Brincalhão e amável',
     location: 'Rio de Janeiro (RJ)',
-    accentColor: 'secondary',
+    image: sidImg,
   },
   {
     id: '6',
@@ -53,7 +62,7 @@ export const PETS_DATA: Pet[] = [
     size: 'Porte médio',
     temperament: 'Ativo e carinhoso',
     location: 'Nova Iguaçu (RJ)',
-    accentColor: 'primary',
+    image: yodaImg,
   },
   {
     id: '7',
@@ -62,7 +71,7 @@ export const PETS_DATA: Pet[] = [
     size: 'Porte médio',
     temperament: 'Ativa e carinhosa',
     location: 'Duque de Caxias (RJ)',
-    accentColor: 'coral',
+    image: luaImg,
   },
   {
     id: '8',
@@ -71,7 +80,7 @@ export const PETS_DATA: Pet[] = [
     size: 'Porte grande',
     temperament: 'Calma e carinhosa',
     location: 'São Gonçalo (RJ)',
-    accentColor: 'secondary',
+    image: amoraImg,
   },
   {
     id: '9',
@@ -80,6 +89,6 @@ export const PETS_DATA: Pet[] = [
     size: 'Porte médio',
     temperament: 'Ativa e amável',
     location: 'Rio de Janeiro (RJ)',
-    accentColor: 'primary',
+    image: zeldaImg,
   },
 ];
