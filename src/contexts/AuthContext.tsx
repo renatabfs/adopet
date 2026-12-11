@@ -1,39 +1,89 @@
-import { createContext, useState, type ReactNode } from 'react';
+import { createContext, useEffect, useState, type ReactNode } from 'react';
 import { authService } from '../services/authService';
+import { supabase } from '../services/supabase';
 import type { LoginPayload, RegisterPayload, UpdateProfilePayload, User } from '../types/auth';
 
 interface AuthContextData {
   user: User | null;
   isAuthenticated: boolean;
-  register: (payload: RegisterPayload) => void;
-  login: (payload: LoginPayload) => void;
-  updateProfile: (payload: UpdateProfilePayload) => void;
-  logout: () => void;
+  loading: boolean;
+  register: (payload: RegisterPayload) => Promise<void>;
+  login: (payload: LoginPayload) => Promise<void>;
+  updateProfile: (payload: UpdateProfilePayload) => Promise<void>;
+  logout: () => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthContextData | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(() => authService.getSession());
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  function register(payload: RegisterPayload) {
-    const newUser = authService.register(payload);
+  useEffect(() => {
+    let mounted = true;
+
+    async function loadInitialSession() {
+      try {
+        const currentUser = await authService.getSession();
+        if (mounted) {
+          setUser(currentUser);
+        }
+      } catch {
+        if (mounted) {
+          setUser(null);
+        }
+      } finally {
+        if (mounted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadInitialSession();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(async (event) => {
+      if (event === 'SIGNED_OUT') {
+        setUser(null);
+      } else if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+        try {
+          const currentUser = await authService.getSession();
+          if (mounted) {
+            setUser(currentUser);
+          }
+        } catch {
+          if (mounted) {
+            setUser(null);
+          }
+        }
+      }
+    });
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  async function register(payload: RegisterPayload) {
+    const newUser = await authService.register(payload);
     setUser(newUser);
   }
 
-  function login(payload: LoginPayload) {
-    const loggedUser = authService.login(payload);
+  async function login(payload: LoginPayload) {
+    const loggedUser = await authService.login(payload);
     setUser(loggedUser);
   }
 
-  function updateProfile(payload: UpdateProfilePayload) {
+  async function updateProfile(payload: UpdateProfilePayload) {
     if (!user) return;
-    const updatedUser = authService.updateProfile(user.id, payload);
+    const updatedUser = await authService.updateProfile(user.id, payload);
     setUser(updatedUser);
   }
 
-  function logout() {
-    authService.logout();
+  async function logout() {
+    await authService.logout();
     setUser(null);
   }
 
@@ -42,6 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         user,
         isAuthenticated: Boolean(user),
+        loading,
         register,
         login,
         updateProfile,
