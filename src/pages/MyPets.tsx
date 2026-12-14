@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Archive, Pencil, Plus, RotateCcw } from 'lucide-react';
+import { Archive, Images, Pencil, Plus, RotateCcw } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Layout } from '../components/Layout';
 import { useAuth } from '../hooks/useAuth';
@@ -140,7 +140,7 @@ export function MyPets() {
                       </ul>
                     </div>
 
-                    <div className="mt-2 flex items-center gap-4 border-t border-gray-medium/30 pt-2 text-xs font-medium">
+                    <div className="mt-2 flex flex-wrap items-center gap-3 border-t border-gray-medium/30 pt-2 text-xs font-medium">
                       <Link
                         to={`/pets/editar/${pet.id}`}
                         className="inline-flex items-center gap-1 text-gray-dark transition-colors hover:text-primary"
@@ -149,15 +149,24 @@ export function MyPets() {
                         <span>Editar</span>
                       </Link>
 
+                      <Link
+                        to={`/pets/editar/${pet.id}#fotos`}
+                        className="inline-flex items-center gap-1 text-gray-dark transition-colors hover:text-primary"
+                      >
+                        <Images size={14} className="text-primary" />
+                        <span>
+                          Fotos{typeof pet.photoCount === 'number' ? ` (${pet.photoCount})` : ''}
+                        </span>
+                      </Link>
+
                       <button
                         type="button"
                         disabled={updatingId === pet.id}
                         onClick={() => handleToggleArchive(pet)}
-                        className={`inline-flex items-center gap-1 transition-colors cursor-pointer ${
-                          isArchived
+                        className={`inline-flex items-center gap-1 transition-colors cursor-pointer ${isArchived
                             ? 'text-primary hover:opacity-80'
                             : 'text-gray-dark hover:text-coral'
-                        }`}
+                          }`}
                       >
                         {isArchived ? (
                           <>

@@ -31,6 +31,7 @@ export function PetDetails() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const [pet, setPet] = useState<Pet | null>(null);
+  const [selectedPhotoUrl, setSelectedPhotoUrl] = useState<string | undefined>(undefined);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -43,6 +44,8 @@ export function PetDetails() {
         const data = await petService.getPetById(id!);
         if (mounted) {
           setPet(data);
+          const cover = data.photos?.find((p) => p.isCover) ?? data.photos?.[0];
+          setSelectedPhotoUrl(cover?.url ?? data.image);
         }
       } catch (err) {
         if (mounted) {
@@ -121,9 +124,9 @@ export function PetDetails() {
               <div className="flex flex-col items-center gap-3 lg:col-span-5">
                 <div className="flex w-full items-center justify-center rounded-xl bg-gray-light p-4">
                   <div className="flex aspect-square max-h-[320px] w-full max-w-[320px] items-center justify-center overflow-hidden rounded-lg bg-secondary/15 text-6xl font-bold text-secondary sm:max-h-[340px] sm:max-w-[340px]">
-                    {pet.image ? (
+                    {selectedPhotoUrl ? (
                       <img
-                        src={pet.image}
+                        src={selectedPhotoUrl}
                         alt={pet.name}
                         className="h-full w-full object-cover"
                       />
@@ -133,19 +136,33 @@ export function PetDetails() {
                   </div>
                 </div>
 
-                {pet.image && (
-                  <div className="flex w-full items-center justify-start gap-2.5">
-                    <div className="h-16 w-16 overflow-hidden rounded-md border-2 border-primary bg-gray-light">
-                      <img
-                        src={pet.image}
-                        alt={`Miniatura de ${pet.name}`}
-                        className="h-full w-full object-cover"
-                      />
-                    </div>
+                {pet.photos && pet.photos.length > 0 && (
+                  <div className="flex w-full flex-wrap items-center justify-start gap-2.5">
+                    {pet.photos.map((photo, index) => {
+                      const isSelected = selectedPhotoUrl === photo.url;
+                      return (
+                        <button
+                          key={photo.id}
+                          type="button"
+                          onClick={() => setSelectedPhotoUrl(photo.url)}
+                          aria-label={`Ver foto ${index + 1} de ${pet.name}`}
+                          className={`h-16 w-16 overflow-hidden rounded-md border-2 bg-gray-light transition-all cursor-pointer ${isSelected
+                              ? 'border-primary ring-2 ring-primary/25'
+                              : 'border-transparent opacity-80 hover:opacity-100'
+                            }`}
+                        >
+                          <img
+                            src={photo.url}
+                            alt={`Miniatura ${index + 1} de ${pet.name}`}
+                            className="h-full w-full object-cover"
+                          />
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
               </div>
-
+              
               <div className="flex flex-col justify-between gap-5 lg:col-span-7">
                 <div className="flex flex-col gap-3">
                   <div className="flex items-center justify-between gap-2">
