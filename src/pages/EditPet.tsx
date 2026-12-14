@@ -58,7 +58,7 @@ export function EditPet() {
       await petService.removePetPhoto(removedPhoto);
     }
 
-    if (gallery.clearedLegacyCover && gallery.items.length === 0) {
+    if (gallery.clearedLegacyCover) {
       await petService.clearLegacyImagePath(pet.id);
     }
 

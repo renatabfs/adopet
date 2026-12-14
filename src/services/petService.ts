@@ -199,6 +199,10 @@ export const petService = {
         if (items.length === 0) return;
 
         const uploaded: { imagePath: string; isCover: boolean; position: number }[] = [];
+        const hasNewCover = items.some((item) => item.isCover);
+        let previousCoverId: string | null = null;
+        let coverWasUnset = false;
+
         try {
             for (const item of items) {
                 const imagePath = await this.uploadPetImage(ownerId, item.file);
@@ -209,15 +213,31 @@ export const petService = {
                 });
             }
 
-            if (uploaded.some((u) => u.isCover)) {
-                const { error: resetError } = await supabase
+            if (hasNewCover) {
+                const { data: currentCover, error: fetchCoverError } = await supabase
                     .from('pet_photos')
-                    .update({ is_cover: false })
+                    .select('id')
                     .eq('pet_id', petId)
-                    .eq('is_cover', true);
+                    .eq('is_cover', true)
+                    .maybeSingle();
 
-                if (resetError) {
-                    throw new Error('Erro ao atualizar a foto principal anterior.');
+                if (fetchCoverError) {
+                    throw new Error('Erro ao verificar a foto principal atual.');
+                }
+
+                previousCoverId = currentCover?.id ?? null;
+
+                if (previousCoverId) {
+                    const { error: resetError } = await supabase
+                        .from('pet_photos')
+                        .update({ is_cover: false })
+                        .eq('id', previousCoverId);
+
+                    if (resetError) {
+                        throw new Error('Erro ao atualizar a foto principal anterior.');
+                    }
+
+                    coverWasUnset = true;
                 }
             }
 
@@ -234,11 +254,40 @@ export const petService = {
                 throw new Error('Erro ao salvar as fotos do pet.');
             }
         } catch (err) {
+            const compensationNotes: string[] = [];
+
+            if (coverWasUnset && previousCoverId) {
+                const { error: restoreCoverError } = await supabase
+                    .from('pet_photos')
+                    .update({ is_cover: true })
+                    .eq('id', previousCoverId);
+
+                if (restoreCoverError) {
+                    console.error('Falha ao restaurar foto principal anterior:', restoreCoverError);
+                    compensationNotes.push('não foi possível restaurar a foto principal anterior');
+                }
+            }
+
             if (uploaded.length > 0) {
                 const pathsToRollback = uploaded.map((u) => u.imagePath);
-                await supabase.storage.from('pets').remove(pathsToRollback);
+                const { error: rollbackError } = await supabase.storage
+                    .from('pets')
+                    .remove(pathsToRollback);
+
+                if (rollbackError) {
+                    console.error('Falha ao limpar arquivos enviados no Storage:', rollbackError);
+                    compensationNotes.push('alguns arquivos temporários não puderam ser limpos');
+                }
             }
-            throw err instanceof Error ? err : new Error('Erro ao processar as fotos do pet.');
+
+            const baseMessage =
+                err instanceof Error ? err.message : 'Erro ao processar as fotos do pet.';
+
+            if (compensationNotes.length > 0) {
+                throw new Error(`${baseMessage} (${compensationNotes.join('; ')}).`);
+            }
+
+            throw new Error(baseMessage);
         }
     },
 
@@ -278,55 +327,24 @@ export const petService = {
     },
 
     async removePetPhoto(photo: PetPhoto): Promise<void> {
+        const { error: rpcError } = await supabase.rpc('remove_pet_photo', {
+            p_photo_id: photo.id,
+        });
+
+        if (rpcError) {
+            throw new Error('Erro ao remover a foto e atualizar a capa do anúncio.');
+        }
+
         if (!photo.imagePath.startsWith('http://') && !photo.imagePath.startsWith('https://')) {
             const { error: storageError } = await supabase.storage
                 .from('pets')
                 .remove([photo.imagePath]);
 
             if (storageError) {
-                throw new Error('Não foi possível excluir o arquivo da foto no armazenamento.');
-            }
-        }
-
-        const { error: deleteError } = await supabase
-            .from('pet_photos')
-            .delete()
-            .eq('id', photo.id);
-
-        if (deleteError) {
-            throw new Error('Erro ao remover o registro da foto.');
-        }
-
-        if (photo.isCover) {
-            const { data: remaining, error: remainingError } = await supabase
-                .from('pet_photos')
-                .select('id')
-                .eq('pet_id', photo.petId)
-                .order('position', { ascending: true })
-                .limit(1);
-
-            if (remainingError) {
-                throw new Error('Erro ao verificar fotos restantes para capa.');
-            }
-
-            if (remaining && remaining.length > 0) {
-                const { error: promoteError } = await supabase
-                    .from('pet_photos')
-                    .update({ is_cover: true })
-                    .eq('id', remaining[0].id);
-
-                if (promoteError) {
-                    throw new Error('Erro ao promover nova foto principal.');
-                }
-            } else {
-                const { error: clearCoverError } = await supabase
-                    .from('pets')
-                    .update({ image_path: null })
-                    .eq('id', photo.petId);
-
-                if (clearCoverError) {
-                    throw new Error('Erro ao limpar a foto principal do pet.');
-                }
+                console.error('Falha ao excluir arquivo físico no Storage:', storageError);
+                throw new Error(
+                    'A foto foi removida do anúncio, mas não foi possível apagar o arquivo físico no armazenamento.',
+                );
             }
         }
     },
