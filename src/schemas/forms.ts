@@ -31,7 +31,25 @@ export const profileSchema = z.object({
   about: z.string().optional(),
 });
 
+export const petSchema = z.object({
+  name: z.string().min(2, 'Informe o nome do animal.'),
+  ageValue: z
+    .number({ error: 'Informe a idade.' })
+    .int('Use um número inteiro.')
+    .min(0, 'A idade não pode ser negativa.'),
+  ageUnit: z.enum(['days', 'months', 'years'], {
+    error: 'Selecione a unidade.',
+  }),
+  size: z.string().min(1, 'Selecione o porte do animal.'),
+  temperament: z.string().min(3, 'Descreva o temperamento do animal.'),
+  city: z.string().min(2, 'Informe a cidade.'),
+  state: z.string().length(2, 'Selecione a UF.'),
+  description: z.string().optional(),
+  status: z.enum(['available', 'pending', 'adopted', 'archived']).optional(),
+});
+
 export type RegisterFormData = z.infer<typeof registerSchema>;
 export type LoginFormData = z.infer<typeof loginSchema>;
 export type ContactFormData = z.infer<typeof contactSchema>;
 export type ProfileFormData = z.infer<typeof profileSchema>;
+export type PetFormData = z.infer<typeof petSchema>;

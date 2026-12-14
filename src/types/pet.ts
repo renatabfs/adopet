@@ -6,11 +6,29 @@ export interface Pet {
   ownerId?: string;
   name: string;
   age: string;
+  ageValue?: number;
+  ageUnit?: PetAgeUnit;
   size: string;
   temperament: string;
   description?: string;
+  city?: string;
+  state?: string;
   location: string;
   image?: string;
+  imagePath?: string;
   status?: PetStatus;
   accentColor?: 'coral' | 'secondary' | 'primary';
+}
+
+export interface SavePetPayload {
+  name: string;
+  ageValue: number;
+  ageUnit: PetAgeUnit;
+  size: string;
+  temperament: string;
+  description?: string;
+  city: string;
+  state: string;
+  imagePath?: string;
+  status?: PetStatus;
 }
