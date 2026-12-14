@@ -15,23 +15,24 @@ const ACCENT_MAP = {
 export function PetCard({ pet }: PetCardProps) {
   return (
     <article className="flex items-center gap-4 rounded-md bg-gray-light p-4 shadow-xs transition-shadow hover:shadow-md">
-      <div
-        className={`flex h-28 w-28 shrink-0 items-center justify-center rounded-full ${ACCENT_MAP[pet.accentColor ?? 'primary']} text-3xl font-bold text-white`}
+      <Link
+        to={`/pets/${pet.id}`}
+        aria-label={`Ver detalhes de ${pet.name}`}
+        className={`flex h-28 w-28 shrink-0 items-center justify-center rounded-full ${ACCENT_MAP[pet.accentColor ?? 'primary']} text-3xl font-bold text-white transition-transform hover:scale-105`}
       >
         {pet.image ? (
           <img src={pet.image} alt={pet.name} className="h-full w-full rounded-full object-cover" />
         ) : (
           <span>{pet.name[0]}</span>
         )}
-      </div>
+      </Link>
 
       <div className="flex flex-1 flex-col justify-between gap-2">
         <div>
-          <h2 className="text-base font-semibold text-primary">{pet.name}</h2>
+          <Link to={`/pets/${pet.id}`} className="hover:underline">
+            <h2 className="text-base font-semibold text-primary">{pet.name}</h2>
+          </Link>
           <ul className="mt-1 text-xs leading-relaxed text-gray-dark md:text-sm">
-            <li>{pet.age}</li>
-            <li>{pet.size}</li>
-            <li>{pet.temperament}</li>
           </ul>
         </div>
 

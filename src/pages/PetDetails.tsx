@@ -1,0 +1,300 @@
+import { useEffect, useState } from 'react';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  MapPin,
+  MessageCircle,
+  PawPrint,
+  Pencil,
+  User,
+} from 'lucide-react';
+import { Link, useParams } from 'react-router-dom';
+import { Layout } from '../components/Layout';
+import { useAuth } from '../hooks/useAuth';
+import { petService } from '../services/petService';
+import type { Pet, PetStatus } from '../types/pet';
+
+const STATUS_STEPS: { key: PetStatus; label: string }[] = [
+  { key: 'available', label: 'Disponível' },
+  { key: 'pending', label: 'Em andamento' },
+  { key: 'adopted', label: 'Adotado' },
+];
+
+const STATUS_BANNER: Record<PetStatus, string> = {
+  available: 'Disponível para adoção',
+  pending: 'Adoção em andamento',
+  adopted: 'Já encontrou um lar',
+  archived: 'Anúncio arquivado',
+};
+
+export function PetDetails() {
+  const { id } = useParams<{ id: string }>();
+  const { user } = useAuth();
+  const [pet, setPet] = useState<Pet | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!id) return;
+    let mounted = true;
+
+    async function loadPet() {
+      try {
+        const data = await petService.getPetById(id!);
+        if (mounted) {
+          setPet(data);
+        }
+      } catch (err) {
+        if (mounted) {
+          setError(err instanceof Error ? err.message : 'Erro ao carregar detalhes do pet.');
+        }
+      } finally {
+        if (mounted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadPet();
+
+    return () => {
+      mounted = false;
+    };
+  }, [id]);
+
+  const isOwner = Boolean(user && pet && user.id === pet.ownerId);
+  const currentStatus: PetStatus = pet?.status ?? 'available';
+
+  return (
+    <Layout showUser>
+      <section className="flex w-full max-w-5xl flex-col gap-6 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <Link
+            to="/pets"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary transition-opacity hover:opacity-80 md:text-sm"
+          >
+            <ArrowLeft size={16} />
+            <span>Voltar para pets</span>
+          </Link>
+
+          {pet && (
+            <div
+              className="inline-flex items-center gap-1 rounded-full bg-gray-light p-1 text-xs"
+              aria-label="Status do pet"
+            >
+              {STATUS_STEPS.map((step) => {
+                const active = currentStatus === step.key;
+                return (
+                  <span
+                    key={step.key}
+                    className={`rounded-full px-3 py-1 font-medium transition-colors ${active
+                      ? 'bg-white font-semibold text-primary shadow-xs'
+                      : 'text-gray-dark/70'
+                      }`}
+                  >
+                    {step.label}
+                  </span>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {loading && (
+          <p className="py-12 text-center text-sm text-gray-dark">
+            Carregando informações do pet...
+          </p>
+        )}
+
+        {!loading && error && (
+          <div className="flex flex-col items-center gap-3 rounded-lg bg-gray-light p-8 text-center">
+            <p className="text-sm text-coral">{error}</p>
+            <Link to="/pets" className="text-sm font-semibold text-primary hover:underline">
+              Ver todos os pets disponíveis
+            </Link>
+          </div>
+        )}
+
+        {!loading && !error && pet && (
+          <>
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+              <div className="flex flex-col items-center gap-3 lg:col-span-5">
+                <div className="flex w-full items-center justify-center rounded-xl bg-gray-light p-4">
+                  <div className="flex aspect-square max-h-[320px] w-full max-w-[320px] items-center justify-center overflow-hidden rounded-lg bg-secondary/15 text-6xl font-bold text-secondary sm:max-h-[340px] sm:max-w-[340px]">
+                    {pet.image ? (
+                      <img
+                        src={pet.image}
+                        alt={pet.name}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <span>{pet.name[0]}</span>
+                    )}
+                  </div>
+                </div>
+
+                {pet.image && (
+                  <div className="flex w-full items-center justify-start gap-2.5">
+                    <div className="h-16 w-16 overflow-hidden rounded-md border-2 border-primary bg-gray-light">
+                      <img
+                        src={pet.image}
+                        alt={`Miniatura de ${pet.name}`}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-col justify-between gap-5 lg:col-span-7">
+                <div className="flex flex-col gap-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary/15 px-3 py-1 text-xs font-semibold text-secondary">
+                      <PawPrint size={14} />
+                      <span>{STATUS_BANNER[currentStatus]}</span>
+                    </span>
+
+                    {isOwner && (
+                      <Link
+                        to={`/pets/editar/${pet.id}`}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-gray-medium/60 bg-white px-3 py-1 text-xs font-medium text-gray-dark transition-colors hover:border-primary hover:text-primary"
+                      >
+                        <Pencil size={13} />
+                        <span>Editar anúncio</span>
+                      </Link>
+                    )}
+                  </div>
+
+                  <div>
+                    <h1 className="text-2xl font-bold text-primary md:text-3xl">{pet.name}</h1>
+                    <p className="mt-1 inline-flex items-center gap-1 text-xs text-gray-dark md:text-sm">
+                      <MapPin size={15} className="text-secondary" />
+                      <span>{pet.location}</span>
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-3 rounded-lg bg-gray-light p-4">
+                    <div>
+                      <span className="block text-[11px] font-medium text-gray-dark/80">Idade</span>
+                      <span className="mt-0.5 block text-xs font-semibold text-gray-dark md:text-sm">
+                        {pet.age}
+                      </span>
+                    </div>
+
+                    <div>
+                      <span className="block text-[11px] font-medium text-gray-dark/80">Porte</span>
+                      <span className="mt-0.5 block text-xs font-semibold text-gray-dark md:text-sm">
+                        {pet.size}
+                      </span>
+                    </div>
+
+                    <div>
+                      <span className="block text-[11px] font-medium text-gray-dark/80">
+                        Temperamento
+                      </span>
+                      <span className="mt-0.5 block text-xs font-semibold text-gray-dark md:text-sm">
+                        {pet.temperament}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <Link
+                      to={`/contato?pet=${encodeURIComponent(pet.name)}`}
+                      className="flex w-full items-center justify-center gap-2 rounded-md bg-coral px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition-opacity hover:opacity-90"
+                    >
+                      <MessageCircle size={18} />
+                      <span>Quero adotar</span>
+                    </Link>
+                    <p className="text-center text-[11px] text-gray-dark/80">
+                      Ao clicar, você inicia uma conversa com quem cuida de {pet.name}.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-3 rounded-lg bg-gray-light p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary/20 text-secondary">
+                      {pet.ownerAvatar ? (
+                        <img
+                          src={pet.ownerAvatar}
+                          alt={pet.ownerName}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <User size={22} />
+                      )}
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="truncate text-sm font-semibold text-gray-dark">
+                          {pet.ownerName}
+                        </span>
+                        <span className="rounded-full bg-secondary/15 px-2.5 py-0.5 text-[11px] font-semibold text-secondary">
+                          Responsável
+                        </span>
+                      </div>
+                      <p className="text-xs text-gray-dark/80">
+                        {pet.ownerCity || pet.location}
+                      </p>
+                    </div>
+                  </div>
+
+                  <Link
+                    to={`/contato?pet=${encodeURIComponent(pet.name)}`}
+                    className="inline-flex w-fit items-center gap-1.5 rounded-md border border-gray-medium/60 bg-white px-4 py-2 text-xs font-medium text-gray-dark transition-colors hover:border-primary hover:text-primary"
+                  >
+                    <MessageCircle size={14} className="text-secondary" />
+                    <span>Falar com responsável</span>
+                  </Link>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-6 rounded-xl bg-gray-light p-6 md:grid-cols-12 md:p-8">
+              <div className="flex flex-col gap-3 md:col-span-7">
+                <h2 className="text-base font-semibold text-primary md:text-lg">
+                  Conheça melhor esse amigo
+                </h2>
+                {pet.description?.trim() ? (
+                  <p className="whitespace-pre-line text-xs leading-relaxed text-gray-dark md:text-sm">
+                    {pet.description}
+                  </p>
+                ) : (
+                  <p className="text-xs italic text-gray-dark/70 md:text-sm">
+                    O responsável ainda não adicionou uma descrição para este pet.
+                  </p>
+                )}
+              </div>
+
+              <div className="flex flex-col gap-3 border-t border-gray-medium/30 pt-4 md:col-span-5 md:border-l md:border-t-0 md:pl-6 md:pt-0">
+                <h3 className="text-xs font-semibold text-primary md:text-sm">
+                  Resumo do perfil
+                </h3>
+                <ul className="flex flex-col gap-2 text-xs text-gray-dark">
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 size={15} className="shrink-0 text-secondary" />
+                    <span>{pet.temperament}</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 size={15} className="shrink-0 text-secondary" />
+                    <span>{pet.size}</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 size={15} className="shrink-0 text-secondary" />
+                    <span>Idade: {pet.age}</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 size={15} className="shrink-0 text-secondary" />
+                    <span>Localização: {pet.location}</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </>
+        )}
+      </section>
+    </Layout>
+  );
+}

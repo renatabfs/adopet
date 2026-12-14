@@ -5,6 +5,7 @@ import { Home } from './pages/Home';
 import { Register } from './pages/Register';
 import { Login } from './pages/Login';
 import { Pets } from './pages/Pets';
+import { PetDetails } from './pages/PetDetails';
 import { MyPets } from './pages/MyPets';
 import { NewPet } from './pages/NewPet';
 import { EditPet } from './pages/EditPet';
@@ -24,6 +25,7 @@ export function App() {
             <Route path="/pets" element={<Pets />} />
             <Route path="/meus-pets" element={<MyPets />} />
             <Route path="/pets/novo" element={<NewPet />} />
+            <Route path="/pets/:id" element={<PetDetails />} />
             <Route path="/pets/editar/:id" element={<EditPet />} />
             <Route path="/contato" element={<Contact />} />
             <Route path="/perfil" element={<Profile />} />
