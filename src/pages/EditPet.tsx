@@ -58,6 +58,10 @@ export function EditPet() {
       await petService.removePetPhoto(removedPhoto);
     }
 
+    if (gallery.clearedLegacyCover && gallery.items.length === 0) {
+      await petService.clearLegacyImagePath(pet.id);
+    }
+
     const existingWithOrder = gallery.items
       .map((item, position) => ({ item, position }))
       .filter(({ item }) => item.kind === 'existing' && item.existingPhoto);

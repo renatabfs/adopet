@@ -199,35 +199,46 @@ export const petService = {
         if (items.length === 0) return;
 
         const uploaded: { imagePath: string; isCover: boolean; position: number }[] = [];
+        try {
+            for (const item of items) {
+                const imagePath = await this.uploadPetImage(ownerId, item.file);
+                uploaded.push({
+                    imagePath,
+                    isCover: item.isCover,
+                    position: item.position,
+                });
+            }
 
-        for (const item of items) {
-            const imagePath = await this.uploadPetImage(ownerId, item.file);
-            uploaded.push({
-                imagePath,
-                isCover: item.isCover,
-                position: item.position,
-            });
-        }
+            if (uploaded.some((u) => u.isCover)) {
+                const { error: resetError } = await supabase
+                    .from('pet_photos')
+                    .update({ is_cover: false })
+                    .eq('pet_id', petId)
+                    .eq('is_cover', true);
 
-        if (uploaded.some((u) => u.isCover)) {
-            await supabase
-                .from('pet_photos')
-                .update({ is_cover: false })
-                .eq('pet_id', petId)
-                .eq('is_cover', true);
-        }
+                if (resetError) {
+                    throw new Error('Erro ao atualizar a foto principal anterior.');
+                }
+            }
 
-        const { error } = await supabase.from('pet_photos').insert(
-            uploaded.map((u) => ({
-                pet_id: petId,
-                image_path: u.imagePath,
-                is_cover: u.isCover,
-                position: u.position,
-            })),
-        );
+            const { error: insertError } = await supabase.from('pet_photos').insert(
+                uploaded.map((u) => ({
+                    pet_id: petId,
+                    image_path: u.imagePath,
+                    is_cover: u.isCover,
+                    position: u.position,
+                })),
+            );
 
-        if (error) {
-            throw new Error('Erro ao salvar as fotos do pet.');
+            if (insertError) {
+                throw new Error('Erro ao salvar as fotos do pet.');
+            }
+        } catch (err) {
+            if (uploaded.length > 0) {
+                const pathsToRollback = uploaded.map((u) => u.imagePath);
+                await supabase.storage.from('pets').remove(pathsToRollback);
+            }
+            throw err instanceof Error ? err : new Error('Erro ao processar as fotos do pet.');
         }
     },
 
@@ -267,33 +278,67 @@ export const petService = {
     },
 
     async removePetPhoto(photo: PetPhoto): Promise<void> {
-        const { error } = await supabase
+        if (!photo.imagePath.startsWith('http://') && !photo.imagePath.startsWith('https://')) {
+            const { error: storageError } = await supabase.storage
+                .from('pets')
+                .remove([photo.imagePath]);
+
+            if (storageError) {
+                throw new Error('Não foi possível excluir o arquivo da foto no armazenamento.');
+            }
+        }
+
+        const { error: deleteError } = await supabase
             .from('pet_photos')
             .delete()
             .eq('id', photo.id);
 
-        if (error) {
-            throw new Error('Erro ao remover a foto.');
-        }
-
-        if (!photo.imagePath.startsWith('http://') && !photo.imagePath.startsWith('https://')) {
-            await supabase.storage.from('pets').remove([photo.imagePath]);
+        if (deleteError) {
+            throw new Error('Erro ao remover o registro da foto.');
         }
 
         if (photo.isCover) {
-            const { data: remaining } = await supabase
+            const { data: remaining, error: remainingError } = await supabase
                 .from('pet_photos')
                 .select('id')
                 .eq('pet_id', photo.petId)
                 .order('position', { ascending: true })
                 .limit(1);
 
+            if (remainingError) {
+                throw new Error('Erro ao verificar fotos restantes para capa.');
+            }
+
             if (remaining && remaining.length > 0) {
-                await supabase
+                const { error: promoteError } = await supabase
                     .from('pet_photos')
                     .update({ is_cover: true })
                     .eq('id', remaining[0].id);
+
+                if (promoteError) {
+                    throw new Error('Erro ao promover nova foto principal.');
+                }
+            } else {
+                const { error: clearCoverError } = await supabase
+                    .from('pets')
+                    .update({ image_path: null })
+                    .eq('id', photo.petId);
+
+                if (clearCoverError) {
+                    throw new Error('Erro ao limpar a foto principal do pet.');
+                }
             }
+        }
+    },
+
+    async clearLegacyImagePath(petId: string): Promise<void> {
+        const { error } = await supabase
+            .from('pets')
+            .update({ image_path: null })
+            .eq('id', petId);
+
+        if (error) {
+            throw new Error('Erro ao remover a foto principal do pet.');
         }
     },
 

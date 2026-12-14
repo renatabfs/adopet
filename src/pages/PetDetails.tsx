@@ -147,8 +147,8 @@ export function PetDetails() {
                           onClick={() => setSelectedPhotoUrl(photo.url)}
                           aria-label={`Ver foto ${index + 1} de ${pet.name}`}
                           className={`h-16 w-16 overflow-hidden rounded-md border-2 bg-gray-light transition-all cursor-pointer ${isSelected
-                              ? 'border-primary ring-2 ring-primary/25'
-                              : 'border-transparent opacity-80 hover:opacity-100'
+                            ? 'border-primary ring-2 ring-primary/25'
+                            : 'border-transparent opacity-80 hover:opacity-100'
                             }`}
                         >
                           <img
@@ -162,7 +162,7 @@ export function PetDetails() {
                   </div>
                 )}
               </div>
-              
+
               <div className="flex flex-col justify-between gap-5 lg:col-span-7">
                 <div className="flex flex-col gap-3">
                   <div className="flex items-center justify-between gap-2">
@@ -215,18 +215,29 @@ export function PetDetails() {
                     </div>
                   </div>
 
-                  <div className="flex flex-col gap-1.5">
-                    <Link
-                      to={`/contato?pet=${encodeURIComponent(pet.name)}`}
-                      className="flex w-full items-center justify-center gap-2 rounded-md bg-coral px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition-opacity hover:opacity-90"
-                    >
-                      <MessageCircle size={18} />
-                      <span>Quero adotar</span>
-                    </Link>
-                    <p className="text-center text-[11px] text-gray-dark/80">
-                      Ao clicar, você inicia uma conversa com quem cuida de {pet.name}.
-                    </p>
-                  </div>
+                  {currentStatus === 'available' ? (
+                    <div className="flex flex-col gap-1.5">
+                      <Link
+                        to={`/contato?pet=${encodeURIComponent(pet.name)}`}
+                        className="flex w-full items-center justify-center gap-2 rounded-md bg-coral px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition-opacity hover:opacity-90"
+                      >
+                        <MessageCircle size={18} />
+                        <span>Quero adotar</span>
+                      </Link>
+                      <p className="text-center text-[11px] text-gray-dark/80">
+                        Ao clicar, você inicia uma conversa com quem cuida de {pet.name}.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="rounded-md bg-gray-light px-4 py-3 text-center text-xs font-medium text-gray-dark">
+                      {currentStatus === 'pending' &&
+                        'Este pet já está com adoção em andamento no momento.'}
+                      {currentStatus === 'adopted' &&
+                        'Este pet já encontrou um lar e foi adotado.'}
+                      {currentStatus === 'archived' &&
+                        'Este anúncio está arquivado e indisponível no momento.'}
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex flex-col gap-3 rounded-lg bg-gray-light p-4">

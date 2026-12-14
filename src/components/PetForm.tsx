@@ -35,6 +35,7 @@ export interface GalleryItem {
 export interface GalleryChanges {
   items: GalleryItem[];
   removedExistingPhotos: PetPhoto[];
+  clearedLegacyCover?: boolean;
 }
 
 interface PetFormProps {
@@ -48,10 +49,33 @@ export function PetForm({ initialData, submitLabel, onSubmitPet, onCancel }: Pet
   const coverInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
 
+  const objectUrlsRef = useRef<Set<string>>(new Set());
+
   const [coverItem, setCoverItem] = useState<GalleryItem | null>(null);
   const [extraPhotos, setExtraPhotos] = useState<GalleryItem[]>([]);
   const [removedExisting, setRemovedExisting] = useState<PetPhoto[]>([]);
+  const [clearedLegacyCover, setClearedLegacyCover] = useState(false);
   const [initializedPhotos, setInitializedPhotos] = useState(false);
+
+  function createTrackedObjectUrl(file: File): string {
+    const url = URL.createObjectURL(file);
+    objectUrlsRef.current.add(url);
+    return url;
+  }
+
+  function revokeTrackedObjectUrl(url?: string) {
+    if (!url || !objectUrlsRef.current.has(url)) return;
+    URL.revokeObjectURL(url);
+    objectUrlsRef.current.delete(url);
+  }
+
+  useEffect(() => {
+    const urls = objectUrlsRef.current;
+    return () => {
+      urls.forEach((url) => URL.revokeObjectURL(url));
+      urls.clear();
+    };
+  }, []);
 
   const [fileError, setFileError] = useState('');
   const [galleryError, setGalleryError] = useState('');
@@ -136,17 +160,45 @@ export function PetForm({ initialData, submitLabel, onSubmitPet, onCancel }: Pet
 
     setFileError('');
 
-    if (coverItem?.kind === 'existing' && coverItem.existingPhoto) {
-      setRemovedExisting((old) => [...old, coverItem.existingPhoto!]);
+    if (coverItem?.kind === 'new') {
+      revokeTrackedObjectUrl(coverItem.previewUrl);
+    } else if (coverItem?.kind === 'existing') {
+      if (coverItem.existingPhoto) {
+        setRemovedExisting((old) => [...old, coverItem.existingPhoto!]);
+      } else if (coverItem.key === 'legacy-cover') {
+        setClearedLegacyCover(true);
+      }
     }
 
     setCoverItem({
       key: `new-cover-${crypto.randomUUID()}`,
       kind: 'new',
-      previewUrl: URL.createObjectURL(file),
+      previewUrl: createTrackedObjectUrl(file),
       isCover: true,
       file,
     });
+  }
+
+  function handleRemoveCover() {
+    if (!coverItem) return;
+
+    if (coverItem.kind === 'new') {
+      revokeTrackedObjectUrl(coverItem.previewUrl);
+    } else if (coverItem.kind === 'existing') {
+      if (coverItem.existingPhoto) {
+        setRemovedExisting((old) => [...old, coverItem.existingPhoto!]);
+      } else if (coverItem.key === 'legacy-cover') {
+        setClearedLegacyCover(true);
+      }
+    }
+
+    if (extraPhotos.length > 0) {
+      const [nextCover, ...remainingExtras] = extraPhotos;
+      setCoverItem({ ...nextCover, isCover: true });
+      setExtraPhotos(remainingExtras);
+    } else {
+      setCoverItem(null);
+    }
   }
 
   function handleExtraFilesChange(e: ChangeEvent<HTMLInputElement>) {
@@ -180,7 +232,7 @@ export function PetForm({ initialData, submitLabel, onSubmitPet, onCancel }: Pet
     const nextItems: GalleryItem[] = validFiles.map((file) => ({
       key: `new-${crypto.randomUUID()}`,
       kind: 'new',
-      previewUrl: URL.createObjectURL(file),
+      previewUrl: createTrackedObjectUrl(file),
       isCover: false,
       file,
     }));
@@ -214,7 +266,9 @@ export function PetForm({ initialData, submitLabel, onSubmitPet, onCancel }: Pet
   function handleRemoveExtra(targetKey: string) {
     setExtraPhotos((prev) => {
       const target = prev.find((item) => item.key === targetKey);
-      if (target?.kind === 'existing' && target.existingPhoto) {
+      if (target?.kind === 'new') {
+        revokeTrackedObjectUrl(target.previewUrl);
+      } else if (target?.kind === 'existing' && target.existingPhoto) {
         setRemovedExisting((old) => [...old, target.existingPhoto!]);
       }
       return prev.filter((item) => item.key !== targetKey);
@@ -249,6 +303,7 @@ export function PetForm({ initialData, submitLabel, onSubmitPet, onCancel }: Pet
         {
           items: allItems,
           removedExistingPhotos: removedExisting,
+          clearedLegacyCover,
         },
       );
     } catch (err) {
@@ -263,10 +318,22 @@ export function PetForm({ initialData, submitLabel, onSubmitPet, onCancel }: Pet
       onSubmit={handleSubmit(onSubmit)}
       className="flex w-full flex-col gap-5 rounded-lg bg-gray-light p-6 md:p-8"
     >
-            <div className="flex flex-col gap-1.5">
-        <span className="text-sm font-semibold text-primary md:text-base">
-          Foto principal do pet
-        </span>
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center justify-between">
+          <span className="text-sm font-semibold text-primary md:text-base">
+            Foto principal do pet
+          </span>
+          {coverItem && (
+            <button
+              type="button"
+              onClick={handleRemoveCover}
+              className="inline-flex items-center gap-1 text-xs font-medium text-coral transition-colors hover:underline cursor-pointer"
+            >
+              <Trash2 size={13} />
+              <span>Remover foto atual</span>
+            </button>
+          )}
+        </div>
         <button
           type="button"
           onClick={() => coverInputRef.current?.click()}
