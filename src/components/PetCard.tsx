@@ -33,6 +33,9 @@ export function PetCard({ pet }: PetCardProps) {
             <h2 className="text-base font-semibold text-primary">{pet.name}</h2>
           </Link>
           <ul className="mt-1 text-xs leading-relaxed text-gray-dark md:text-sm">
+            <li>{pet.age}</li>
+            <li>{pet.size}</li>
+            <li>{pet.temperament}</li>
           </ul>
         </div>
 
