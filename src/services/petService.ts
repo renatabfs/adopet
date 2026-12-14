@@ -94,7 +94,7 @@ export const petService = {
     async listAvailablePets(): Promise<Pet[]> {
         const { data, error } = await supabase
             .from('pets')
-            .select(PET_COLUMNS)
+            .select(`${PET_COLUMNS}, pet_photos ( id, pet_id, image_path, is_cover, position )`)
             .eq('status', 'available')
             .order('created_at', { ascending: false });
 
@@ -102,7 +102,7 @@ export const petService = {
             throw new Error('Não foi possível carregar os pets disponíveis.');
         }
 
-        return (data as PetRow[]).map(mapPetRow);
+        return (data as unknown as PetRow[]).map(mapPetRow);
     },
     async listMyPets(ownerId: string): Promise<Pet[]> {
         const { data, error } = await supabase
