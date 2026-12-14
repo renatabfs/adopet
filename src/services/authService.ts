@@ -113,6 +113,22 @@ export const authService = {
     return fetchProfile(userId, user.email ?? '');
   },
 
+  async uploadAvatar(userId: string, file: File): Promise<string> {
+    const fileExt = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+    const filePath = `${userId}/avatar.${fileExt}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from('avatars')
+      .upload(filePath, file, { upsert: true });
+
+    if (uploadError) {
+      throw new Error('Erro ao enviar a foto de perfil.');
+    }
+
+    const { data } = supabase.storage.from('avatars').getPublicUrl(filePath);
+    return `${data.publicUrl}?t=${Date.now()}`;
+  },
+
   async logout(): Promise<void> {
     const { error } = await supabase.auth.signOut();
     if (error) {
