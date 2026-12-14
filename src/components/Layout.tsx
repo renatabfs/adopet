@@ -15,14 +15,39 @@ export function Layout({ children, variant = 'light', showUser = false, showPaws
 
   return (
     <div className={`relative flex min-h-screen flex-col overflow-x-hidden ${bgClass}`}>
-      <div
+      <svg
         aria-hidden="true"
-        className="pointer-events-none absolute -left-16 -top-16 h-64 w-80 rounded-br-[140px] bg-secondary md:h-72 md:w-[420px]"
-      />
-      <div
+        viewBox="0 0 560 340"
+        fill="none"
+        className="pointer-events-none absolute left-0 top-0 w-[300px] text-secondary md:w-[440px] lg:w-[500px]"
+      >
+        <path
+          d="M0 0H515C485 115 390 155 245 175C120 192 52 240 0 305V0Z"
+          fill="currentColor"
+        />
+        <path
+          d="M536 0C504 128 402 172 252 193C126 211 56 260 0 328"
+          stroke="currentColor"
+          strokeWidth="2.5"
+        />
+      </svg>
+
+      <svg
         aria-hidden="true"
-        className="pointer-events-none absolute -right-12 top-1/3 hidden h-96 w-24 rounded-l-[80px] bg-secondary md:block"
-      />
+        viewBox="0 0 140 440"
+        fill="none"
+        className="pointer-events-none absolute right-0 top-[30%] hidden w-20 text-secondary md:block lg:w-24"
+      >
+        <path
+          d="M140 25C45 95 25 295 140 415V25Z"
+          fill="currentColor"
+        />
+        <path
+          d="M140 4C28 84 8 304 140 436"
+          stroke="currentColor"
+          strokeWidth="2.5"
+        />
+      </svg>
 
       {showPaws && (
         <img
@@ -35,7 +60,7 @@ export function Layout({ children, variant = 'light', showUser = false, showPaws
 
       <Header showUser={showUser} />
 
-      <main className="relative z-10 flex flex-1 flex-col items-center px-6 pb-12 pt-4 md:px-12">
+      <main className="relative z-10 flex flex-1 flex-col items-center px-6 pb-12 pt-14 md:px-12 md:pt-20">
         {children}
       </main>
 

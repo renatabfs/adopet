@@ -1,5 +1,5 @@
 import { Home, LogOut, Mail, User } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Logo } from './Logo';
 import { useAuth } from '../hooks/useAuth';
 
@@ -10,9 +10,10 @@ interface HeaderProps {
 export function Header({ showUser = false }: HeaderProps) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
 
-  function handleLogout() {
-    logout();
+  async function handleLogout() {
+    await logout();
     navigate('/');
   }
   return (
@@ -41,6 +42,29 @@ export function Header({ showUser = false }: HeaderProps) {
       </div>
 
       {showUser && (
+        <div className="flex items-center gap-4 md:gap-6">
+          <nav className="flex items-center gap-4 text-xs font-medium md:gap-6 md:text-sm" aria-label="Menu do responsável">
+            <Link
+              to="/meus-pets"
+              className={`pb-0.5 transition-colors ${
+                pathname === '/meus-pets'
+                  ? 'border-b-2 border-primary font-semibold text-primary'
+                  : 'text-gray-dark hover:text-primary'
+              }`}
+            >
+              Meus pets
+            </Link>
+            <Link
+              to="/pets/novo"
+              className={`pb-0.5 transition-colors ${
+                pathname === '/pets/novo'
+                  ? 'border-b-2 border-primary font-semibold text-primary'
+                  : 'text-gray-dark hover:text-primary'
+              }`}
+            >
+              Cadastrar pet
+            </Link>
+          </nav>
         <div className="flex items-center gap-3">
           <Link
             to="/perfil"
@@ -63,6 +87,7 @@ export function Header({ showUser = false }: HeaderProps) {
           >
             <LogOut size={18} />
           </button>
+        </div>
         </div>
       )}
     </header>
