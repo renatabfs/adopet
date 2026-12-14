@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { Layout } from '../components/Layout';
-import { PetForm } from '../components/PetForm';
+import { PetForm, type GalleryChanges } from '../components/PetForm';
 import { useAuth } from '../hooks/useAuth';
 import { petService } from '../services/petService';
 import type { SavePetPayload } from '../types/pet';
@@ -9,18 +9,23 @@ export function NewPet() {
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  async function handleCreatePet(data: SavePetPayload, imageFile: File | null) {
+  async function handleCreatePet(data: SavePetPayload, gallery: GalleryChanges) {
     if (!user) return;
 
-    let imagePath: string | undefined;
-    if (imageFile) {
-      imagePath = await petService.uploadPetImage(user.id, imageFile);
-    }
+    const created = await petService.createPet(user.id, data);
 
-    await petService.createPet(user.id, {
-      ...data,
-      imagePath,
-    });
+    const newFiles = gallery.items
+      .map((item, position) => ({ item, position }))
+      .filter(({ item }) => item.kind === 'new' && item.file)
+      .map(({ item, position }) => ({
+        file: item.file!,
+        isCover: item.isCover,
+        position,
+      }));
+
+    if (newFiles.length > 0) {
+      await petService.addPetPhotos(created.id, user.id, newFiles);
+    }
 
     navigate('/meus-pets');
   }

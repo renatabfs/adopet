@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Layout } from '../components/Layout';
-import { PetForm } from '../components/PetForm';
+import { PetForm, type GalleryChanges } from '../components/PetForm';
 import { useAuth } from '../hooks/useAuth';
 import { petService } from '../services/petService';
 import type { Pet, SavePetPayload } from '../types/pet';
 
 export function EditPet() {
   const { id } = useParams<{ id: string }>();
+  const { hash } = useLocation();
   const { user } = useAuth();
   const navigate = useNavigate();
   const [pet, setPet] = useState<Pet | null>(null);
@@ -42,18 +43,53 @@ export function EditPet() {
     };
   }, [id]);
 
-  async function handleUpdatePet(data: SavePetPayload, imageFile: File | null) {
+  useEffect(() => {
+    if (!loading && pet && hash === '#fotos') {
+      document.getElementById('fotos')?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [loading, pet, hash]);
+
+  async function handleUpdatePet(data: SavePetPayload, gallery: GalleryChanges) {
     if (!user || !pet) return;
 
-    let imagePath = pet.imagePath;
-    if (imageFile) {
-      imagePath = await petService.uploadPetImage(user.id, imageFile);
+    await petService.updatePet(pet.id, data);
+
+    for (const removedPhoto of gallery.removedExistingPhotos) {
+      await petService.removePetPhoto(removedPhoto);
     }
 
-    await petService.updatePet(pet.id, {
-      ...data,
-      imagePath,
-    });
+    const existingWithOrder = gallery.items
+      .map((item, position) => ({ item, position }))
+      .filter(({ item }) => item.kind === 'existing' && item.existingPhoto);
+
+    if (existingWithOrder.length > 0) {
+      await petService.updatePhotosOrder(
+        existingWithOrder.map(({ item, position }) => ({
+          id: item.existingPhoto!.id,
+          position,
+        })),
+      );
+    }
+
+    const newFiles = gallery.items
+      .map((item, position) => ({ item, position }))
+      .filter(({ item }) => item.kind === 'new' && item.file)
+      .map(({ item, position }) => ({
+        file: item.file!,
+        isCover: item.isCover,
+        position,
+      }));
+
+    if (newFiles.length > 0) {
+      await petService.addPetPhotos(pet.id, user.id, newFiles);
+    }
+
+    const existingCover = gallery.items.find(
+      (item) => item.kind === 'existing' && item.isCover && item.existingPhoto,
+    );
+    if (existingCover?.existingPhoto && !existingCover.existingPhoto.isCover) {
+      await petService.setCoverPhoto(pet.id, existingCover.existingPhoto.id);
+    }
 
     navigate('/meus-pets');
   }
