@@ -5,6 +5,9 @@ import { Home } from './pages/Home';
 import { Register } from './pages/Register';
 import { Login } from './pages/Login';
 import { Pets } from './pages/Pets';
+import { MyPets } from './pages/MyPets';
+import { NewPet } from './pages/NewPet';
+import { EditPet } from './pages/EditPet';
 import { Contact } from './pages/Contact';
 import { Profile } from './pages/Profile';
 
@@ -19,6 +22,9 @@ export function App() {
 
           <Route element={<ProtectedRoute />}>
             <Route path="/pets" element={<Pets />} />
+            <Route path="/meus-pets" element={<MyPets />} />
+            <Route path="/pets/novo" element={<NewPet />} />
+            <Route path="/pets/editar/:id" element={<EditPet />} />
             <Route path="/contato" element={<Contact />} />
             <Route path="/perfil" element={<Profile />} />
           </Route>
