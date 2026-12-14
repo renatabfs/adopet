@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { User } from 'lucide-react';
@@ -7,16 +7,21 @@ import { Input } from '../components/Input';
 import { Button } from '../components/Button';
 import { profileSchema, type ProfileFormData } from '../schemas/forms';
 import { useAuth } from '../hooks/useAuth';
+import { authService } from '../services/authService';
 
 export function Profile() {
   const { user, updateProfile } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | undefined>(user?.avatar);
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
 
   const {
     register,
     handleSubmit,
+    reset,
     formState: { errors },
   } = useForm<ProfileFormData>({
     resolver: zodResolver(profileSchema),
@@ -28,25 +33,53 @@ export function Profile() {
     },
   });
 
+  useEffect(() => {
+    if (!user) return;
+    reset({
+      name: user.name ?? '',
+      phone: user.phone ?? '',
+      city: user.city ?? '',
+      about: user.about ?? '',
+    });
+    if (!avatarFile) {
+      setAvatarPreview(user.avatar);
+    }
+  }, [user, reset, avatarFile]);
+
   function handleAvatarChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setAvatarPreview(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
+    setAvatarFile(file);
+    setAvatarPreview(URL.createObjectURL(file));
   }
 
-  function onSubmit(data: ProfileFormData) {
-    updateProfile({
-      ...data,
-      avatar: avatarPreview,
-    });
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
+ async function onSubmit(data: ProfileFormData) {
+    if (!user) return;
+    setSaved(false);
+    setSaveError('');
+    setSaving(true);
+
+    try {
+      let avatarUrl = user.avatar;
+
+      if (avatarFile) {
+        avatarUrl = await authService.uploadAvatar(user.id, avatarFile);
+      }
+
+      await updateProfile({
+        ...data,
+        avatar: avatarUrl,
+      });
+
+      setAvatarFile(null);
+      setAvatarPreview(avatarUrl);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 3000);
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : 'Erro ao atualizar perfil.');
+    } finally {
+      setSaving(false);
+    }
   }
   return (
     <Layout showUser>
@@ -127,10 +160,11 @@ export function Profile() {
             />
           </div>
 
+          {saveError && <p className="text-sm text-coral">{saveError}</p>}
           {saved && <p className="text-sm font-medium text-secondary">Perfil atualizado com sucesso!</p>}
 
-          <Button type="submit" className="mt-2">
-            Salvar
+          <Button type="submit" disabled={saving} className="mt-2">
+          {saving ? 'Salvando...' : 'Salvar'}
           </Button>
         </form>
       </section>
