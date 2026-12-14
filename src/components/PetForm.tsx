@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Camera } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Camera, Images, Star, Trash2 } from 'lucide-react';
 import { Input } from './Input';
 import { Button } from './Button';
 import { petSchema, type PetFormData } from '../schemas/forms';
-import type { Pet, SavePetPayload } from '../types/pet';
+import type { Pet, PetPhoto, SavePetPayload } from '../types/pet';
+
+const MAX_EXTRA_PHOTOS = 5;
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
 const BRAZIL_STATES = [
   'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO',
@@ -20,18 +23,38 @@ const PET_SIZES = [
   'Porte grande',
 ];
 
+export interface GalleryItem {
+  key: string;
+  kind: 'existing' | 'new';
+  previewUrl: string;
+  isCover: boolean;
+  existingPhoto?: PetPhoto;
+  file?: File;
+}
+
+export interface GalleryChanges {
+  items: GalleryItem[];
+  removedExistingPhotos: PetPhoto[];
+}
+
 interface PetFormProps {
   initialData?: Pet;
   submitLabel: string;
-  onSubmitPet: (data: SavePetPayload, imageFile: File | null) => Promise<void>;
+  onSubmitPet: (data: SavePetPayload, gallery: GalleryChanges) => Promise<void>;
   onCancel: () => void;
 }
 
 export function PetForm({ initialData, submitLabel, onSubmitPet, onCancel }: PetFormProps) {
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState<string | undefined>(initialData?.image);
+  const coverInputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
+
+  const [coverItem, setCoverItem] = useState<GalleryItem | null>(null);
+  const [extraPhotos, setExtraPhotos] = useState<GalleryItem[]>([]);
+  const [removedExisting, setRemovedExisting] = useState<PetPhoto[]>([]);
+  const [initializedPhotos, setInitializedPhotos] = useState(false);
+
   const [fileError, setFileError] = useState('');
+  const [galleryError, setGalleryError] = useState('');
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -56,7 +79,7 @@ export function PetForm({ initialData, submitLabel, onSubmitPet, onCancel }: Pet
   });
 
   useEffect(() => {
-    if (!initialData) return;
+    if (!initialData || initializedPhotos) return;
     reset({
       name: initialData.name,
       ageValue: initialData.ageValue ?? 1,
@@ -68,28 +91,147 @@ export function PetForm({ initialData, submitLabel, onSubmitPet, onCancel }: Pet
       description: initialData.description ?? '',
       status: initialData.status ?? 'available',
     });
-    if (!imageFile) {
-      setImagePreview(initialData.image);
-    }
-  }, [initialData, reset, imageFile]);
+    const photos = initialData.photos ?? [];
+    if (photos.length > 0) {
+      const cover = photos.find((p) => p.isCover) ?? photos[0];
+      setCoverItem({
+        key: cover.id,
+        kind: 'existing',
+        previewUrl: cover.url,
+        isCover: true,
+        existingPhoto: cover,
+      });
 
-  function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
+      const extras = photos
+        .filter((p) => p.id !== cover.id)
+        .map((photo) => ({
+          key: photo.id,
+          kind: 'existing' as const,
+          previewUrl: photo.url,
+          isCover: false,
+          existingPhoto: photo,
+        }));
+      setExtraPhotos(extras);
+    } else if (initialData.image) {
+      setCoverItem({
+        key: 'legacy-cover',
+        kind: 'existing',
+        previewUrl: initialData.image,
+        isCover: true,
+      });
+    }
+
+    setInitializedPhotos(true);
+  }, [initialData, initializedPhotos, reset]);
+
+  function handleCoverFileChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
 
-    if (file.size > 5 * 1024 * 1024) {
+    if (file.size > MAX_FILE_SIZE) {
       setFileError('A imagem deve ter no máximo 5 MB.');
       return;
     }
 
     setFileError('');
-    setImageFile(file);
-    setImagePreview(URL.createObjectURL(file));
+
+    if (coverItem?.kind === 'existing' && coverItem.existingPhoto) {
+      setRemovedExisting((old) => [...old, coverItem.existingPhoto!]);
+    }
+
+    setCoverItem({
+      key: `new-cover-${crypto.randomUUID()}`,
+      kind: 'new',
+      previewUrl: URL.createObjectURL(file),
+      isCover: true,
+      file,
+    });
+  }
+
+  function handleExtraFilesChange(e: ChangeEvent<HTMLInputElement>) {
+    const selectedFiles = Array.from(e.target.files ?? []);
+    e.target.value = '';
+    if (selectedFiles.length === 0) return;
+
+    const remainingSlots = MAX_EXTRA_PHOTOS - extraPhotos.length;
+    if (remainingSlots <= 0) {
+      setGalleryError(`Você pode adicionar no máximo ${MAX_EXTRA_PHOTOS} fotos extras.`);
+      return;
+    }
+
+    const validFiles: File[] = [];
+    for (const file of selectedFiles.slice(0, remainingSlots)) {
+      if (file.size > MAX_FILE_SIZE) {
+        setGalleryError('Cada imagem deve ter no máximo 5 MB.');
+        continue;
+      }
+      validFiles.push(file);
+    }
+
+    if (selectedFiles.length > remainingSlots) {
+      setGalleryError(`Limite de ${MAX_EXTRA_PHOTOS} fotos extras atingido.`);
+    } else if (validFiles.length > 0) {
+      setGalleryError('');
+    }
+
+    if (validFiles.length === 0) return;
+
+    const nextItems: GalleryItem[] = validFiles.map((file) => ({
+      key: `new-${crypto.randomUUID()}`,
+      kind: 'new',
+      previewUrl: URL.createObjectURL(file),
+      isCover: false,
+      file,
+    }));
+
+    setExtraPhotos((prev) => [...prev, ...nextItems]);
+  }
+
+  function handlePromoteToCover(targetKey: string) {
+    const chosen = extraPhotos.find((item) => item.key === targetKey);
+    if (!chosen) return;
+
+    const remainingExtras = extraPhotos.filter((item) => item.key !== targetKey);
+    const demotedCover = coverItem ? [{ ...coverItem, isCover: false }] : [];
+
+    setCoverItem({ ...chosen, isCover: true });
+    setExtraPhotos([...demotedCover, ...remainingExtras]);
+  }
+
+  function handleMoveExtra(index: number, direction: -1 | 1) {
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= extraPhotos.length) return;
+
+    setExtraPhotos((prev) => {
+      const copy = [...prev];
+      const [moved] = copy.splice(index, 1);
+      copy.splice(targetIndex, 0, moved);
+      return copy;
+    });
+  }
+
+  function handleRemoveExtra(targetKey: string) {
+    setExtraPhotos((prev) => {
+      const target = prev.find((item) => item.key === targetKey);
+      if (target?.kind === 'existing' && target.existingPhoto) {
+        setRemovedExisting((old) => [...old, target.existingPhoto!]);
+      }
+      return prev.filter((item) => item.key !== targetKey);
+    });
   }
 
   async function onSubmit(data: PetFormData) {
     setSubmitError('');
     setSubmitting(true);
+
+    const allItems: GalleryItem[] = [
+      ...(coverItem ? [{ ...coverItem, isCover: true }] : []),
+      ...extraPhotos.map((item, idx) => ({
+        ...item,
+        isCover: !coverItem && idx === 0,
+      })),
+    ];
 
     try {
       await onSubmitPet(
@@ -104,7 +246,10 @@ export function PetForm({ initialData, submitLabel, onSubmitPet, onCancel }: Pet
           description: data.description,
           status: data.status,
         },
-        imageFile,
+        {
+          items: allItems,
+          removedExistingPhotos: removedExisting,
+        },
       );
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : 'Erro ao salvar dados do pet.');
@@ -118,16 +263,22 @@ export function PetForm({ initialData, submitLabel, onSubmitPet, onCancel }: Pet
       onSubmit={handleSubmit(onSubmit)}
       className="flex w-full flex-col gap-5 rounded-lg bg-gray-light p-6 md:p-8"
     >
-      <div className="flex flex-col gap-1.5">
-        <span className="text-sm font-semibold text-primary md:text-base">Foto do pet</span>
+            <div className="flex flex-col gap-1.5">
+        <span className="text-sm font-semibold text-primary md:text-base">
+          Foto principal do pet
+        </span>
         <button
           type="button"
-          onClick={() => fileInputRef.current?.click()}
+          onClick={() => coverInputRef.current?.click()}
           className="flex w-full flex-col items-center gap-4 rounded-lg border border-dashed border-gray-medium bg-white/60 p-5 text-left transition-colors hover:bg-white sm:flex-row cursor-pointer"
         >
           <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gray-light text-secondary">
-            {imagePreview ? (
-              <img src={imagePreview} alt="Pré-visualização do pet" className="h-full w-full object-cover" />
+            {coverItem?.previewUrl ? (
+              <img
+                src={coverItem.previewUrl}
+                alt="Pré-visualização principal do pet"
+                className="h-full w-full object-cover"
+              />
             ) : (
               <Camera size={28} />
             )}
@@ -135,21 +286,111 @@ export function PetForm({ initialData, submitLabel, onSubmitPet, onCancel }: Pet
 
           <div className="flex flex-col gap-1 text-center sm:text-left">
             <span className="text-sm font-semibold text-primary">
-              {imagePreview ? 'Substituir foto atual' : 'Clique para enviar uma foto'}
+              {coverItem?.previewUrl ? 'Substituir foto atual' : 'Clique para enviar uma foto'}
             </span>
             <span className="text-xs text-gray-dark">
-              Escolha uma imagem nítida do animal (JPG ou PNG, até 5 MB).
+              Esta será a foto de destaque do card e da página do pet (JPG ou PNG, até 5 MB).
             </span>
           </div>
         </button>
         <input
-          ref={fileInputRef}
+          ref={coverInputRef}
           type="file"
           accept="image/jpeg,image/png,image/webp"
-          onChange={handleFileChange}
+          onChange={handleCoverFileChange}
           className="hidden"
         />
         {fileError && <span className="text-xs text-coral">{fileError}</span>}
+      </div>
+
+      <div id="fotos" className="flex flex-col gap-2">
+        <div className="flex items-center justify-between">
+          <span className="text-sm font-semibold text-primary md:text-base">
+            Galeria de fotos ({extraPhotos.length}/{MAX_EXTRA_PHOTOS})
+          </span>
+          <span className="text-[11px] text-gray-dark">Opcional</span>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => galleryInputRef.current?.click()}
+          disabled={extraPhotos.length >= MAX_EXTRA_PHOTOS}
+          className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-gray-medium bg-white/60 px-4 py-3 text-xs font-semibold text-primary transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+        >
+          <Images size={16} className="text-secondary" />
+          <span>Adicionar mais fotos à galeria</span>
+        </button>
+
+        <input
+          ref={galleryInputRef}
+          type="file"
+          multiple
+          accept="image/jpeg,image/png,image/webp"
+          onChange={handleExtraFilesChange}
+          className="hidden"
+        />
+
+        {extraPhotos.length > 0 && (
+          <div className="grid grid-cols-2 gap-3 pt-1 sm:grid-cols-3">
+            {extraPhotos.map((item, index) => (
+              <div
+                key={item.key}
+                className="flex flex-col overflow-hidden rounded-lg border border-gray-medium/40 bg-white shadow-xs"
+              >
+                <div className="aspect-square w-full overflow-hidden bg-gray-light">
+                  <img
+                    src={item.previewUrl}
+                    alt={`Foto extra ${index + 1} do pet`}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+
+                <div className="flex items-center justify-between gap-1 px-2 py-1.5 text-gray-dark">
+                  <button
+                    type="button"
+                    onClick={() => handlePromoteToCover(item.key)}
+                    title="Usar como foto principal"
+                    className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-gray-dark transition-colors hover:text-secondary cursor-pointer"
+                  >
+                    <Star size={13} />
+                    <span>Principal</span>
+                  </button>
+
+                  <div className="flex items-center gap-0.5">
+                    <button
+                      type="button"
+                      onClick={() => handleMoveExtra(index, -1)}
+                      disabled={index === 0}
+                      title="Mover para esquerda"
+                      className="rounded p-1 hover:bg-gray-light disabled:opacity-30 cursor-pointer"
+                    >
+                      <ArrowLeft size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleMoveExtra(index, 1)}
+                      disabled={index === extraPhotos.length - 1}
+                      title="Mover para direita"
+                      className="rounded p-1 hover:bg-gray-light disabled:opacity-30 cursor-pointer"
+                    >
+                      <ArrowRight size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveExtra(item.key)}
+                      title="Remover foto"
+                      className="rounded p-1 text-coral hover:bg-coral/10 cursor-pointer"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {galleryError && <span className="text-xs text-coral">{galleryError}</span>}
       </div>
 
       <Input
