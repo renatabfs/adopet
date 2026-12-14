@@ -1,6 +1,15 @@
 export type PetAgeUnit = 'days' | 'months' | 'years';
 export type PetStatus = 'available' | 'pending' | 'adopted' | 'archived';
 
+export interface PetPhoto {
+  id: string;
+  petId: string;
+  imagePath: string;
+  url: string;
+  isCover: boolean;
+  position: number;
+}
+
 export interface Pet {
   id: string;
   ownerId?: string;
@@ -16,6 +25,8 @@ export interface Pet {
   location: string;
   image?: string;
   imagePath?: string;
+  photos?: PetPhoto[];
+  photoCount?: number;
   status?: PetStatus;
   ownerName?: string;
   ownerCity?: string;
