@@ -90,7 +90,7 @@ export const petService = {
     async getPetById(petId: string): Promise<Pet> {
         const { data, error } = await supabase
             .from('pets')
-            .select(PET_COLUMNS)
+            .select(`${PET_COLUMNS}, profiles:owner_id ( name, city, avatar_path )`,)
             .eq('id', petId)
             .single();
 
@@ -98,7 +98,25 @@ export const petService = {
             throw new Error('Pet não encontrado.');
         }
 
-        return mapPetRow(data as PetRow);
+        interface OwnerProfileRow {
+            name: string;
+            city: string | null;
+            avatar_path: string | null;
+          }
+      
+          const row = data as unknown as PetRow & {
+            profiles?: OwnerProfileRow | OwnerProfileRow[] | null;
+          };
+      
+          const ownerProfile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
+          const mapped = mapPetRow(row);
+      
+          return {
+            ...mapped,
+            ownerName: ownerProfile?.name ?? 'Responsável pelo pet',
+            ownerCity: ownerProfile?.city ?? undefined,
+            ownerAvatar: ownerProfile?.avatar_path ?? undefined,
+          };
     },
 
     async uploadPetImage(ownerId: string, file: File): Promise<string> {

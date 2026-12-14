@@ -17,6 +17,9 @@ export interface Pet {
   image?: string;
   imagePath?: string;
   status?: PetStatus;
+  ownerName?: string;
+  ownerCity?: string;
+  ownerAvatar?: string;
   accentColor?: 'coral' | 'secondary' | 'primary';
 }
 
