@@ -52,8 +52,8 @@ export function Favorites() {
 
   return (
     <Layout showUser>
-      <section className="flex w-full max-w-6xl flex-col items-center gap-8 py-4">
-        <div className="w-full text-left">
+      <section className="flex w-full max-w-5xl flex-col items-center gap-8 py-4">
+        <div className="w-full text-center">
           <h1 className="text-xl font-bold text-primary md:text-2xl">
             Meus Favoritos
           </h1>
