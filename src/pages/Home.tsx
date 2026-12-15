@@ -5,7 +5,7 @@ import petsSvg from '../assets/pets.svg';
 
 export function Home() {
   return (
-    <Layout variant="primary">
+    <Layout variant="primary" showNav={false}>
       <section className="flex max-w-md flex-1 flex-col items-center justify-center gap-6 text-center">
         <div className="flex flex-col items-center gap-6">
           <Logo variant="cream" className="text-4xl md:text-5xl" />
@@ -34,7 +34,7 @@ export function Home() {
         <img
           src={petsSvg}
           alt="Ilustração de um gato e um cachorro"
-          className="mt-8 -mb-12 w-64 select-none md:w-80"
+          className="mt-4 -mb-12 w-64 select-none md:w-80"
         />
       </section>
     </Layout>
