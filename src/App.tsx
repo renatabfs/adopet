@@ -2,6 +2,7 @@ import { HashRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { FavoritesProvider } from './contexts/FavoritesContext';
 import { ProtectedRoute } from './routes/ProtectedRoute';
+import { PublicRoute } from './routes/PublicRoute';
 import { Home } from './pages/Home';
 import { Register } from './pages/Register';
 import { Login } from './pages/Login';
@@ -20,9 +21,11 @@ export function App() {
       <FavoritesProvider>
         <HashRouter>
           <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/cadastro" element={<Register />} />
-            <Route path="/login" element={<Login />} />
+            <Route element={<PublicRoute />}>
+              <Route path="/" element={<Home />} />
+              <Route path="/cadastro" element={<Register />} />
+              <Route path="/login" element={<Login />} />
+            </Route>
 
             <Route element={<ProtectedRoute />}>
               <Route path="/pets" element={<Pets />} />
