@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   CheckCircle2,
+  Heart,
   MapPin,
   MessageCircle,
   PawPrint,
@@ -10,6 +11,7 @@ import {
 } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { Layout } from '../components/Layout';
+import { useFavorites } from '../contexts/FavoritesContext';
 import { useAuth } from '../hooks/useAuth';
 import { petService } from '../services/petService';
 import type { Pet, PetStatus } from '../types/pet';
@@ -30,10 +32,12 @@ const STATUS_BANNER: Record<PetStatus, string> = {
 export function PetDetails() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
+  const { isFavorite, isToggling, toggleFavorite } = useFavorites();
   const [pet, setPet] = useState<Pet | null>(null);
   const [selectedPhotoUrl, setSelectedPhotoUrl] = useState<string | undefined>(undefined);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [favoriteError, setFavoriteError] = useState('');
 
   useEffect(() => {
     if (!id) return;
@@ -67,6 +71,21 @@ export function PetDetails() {
 
   const isOwner = Boolean(user && pet && user.id === pet.ownerId);
   const currentStatus: PetStatus = pet?.status ?? 'available';
+  const favorited = pet ? isFavorite(pet.id) : false;
+  const togglingFavorite = pet ? isToggling(pet.id) : false;
+  const canFavorite = Boolean(
+    user && pet && !isOwner && (currentStatus === 'available' || favorited),
+  );
+
+  async function handleToggleFavorite() {
+    if (!pet || !canFavorite || togglingFavorite) return;
+    setFavoriteError('');
+    try {
+      await toggleFavorite(pet.id);
+    } catch (err) {
+      setFavoriteError(err instanceof Error ? err.message : 'Erro ao atualizar favorito.');
+    }
+  }
 
   return (
     <Layout showUser>
@@ -183,7 +202,37 @@ export function PetDetails() {
                   </div>
 
                   <div>
-                    <h1 className="text-2xl font-bold text-primary md:text-3xl">{pet.name}</h1>
+                    <div className="flex items-center justify-between gap-3">
+                      <h1 className="text-2xl font-bold text-primary md:text-3xl">{pet.name}</h1>
+
+                      {canFavorite && (
+                        <button
+                          type="button"
+                          onClick={handleToggleFavorite}
+                          disabled={togglingFavorite}
+                          aria-label={
+                            favorited
+                              ? `Remover ${pet.name} dos favoritos`
+                              : `Adicionar ${pet.name} aos favoritos`
+                          }
+                          aria-pressed={favorited}
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer disabled:cursor-wait ${favorited
+                              ? 'border-coral/30 bg-coral/15 text-coral'
+                              : 'border-gray-medium/60 bg-white text-gray-dark hover:border-coral hover:text-coral'
+                            }`}
+                        >
+                          <Heart
+                            size={15}
+                            className={togglingFavorite ? 'animate-pulse' : undefined}
+                            fill={favorited ? 'currentColor' : 'none'}
+                          />
+                          <span>{favorited ? 'Favoritado' : 'Favoritar'}</span>
+                        </button>
+                      )}
+                    </div>
+                    {favoriteError && (
+                      <p className="mt-1 text-xs text-coral">{favoriteError}</p>
+                    )}
                     <p className="mt-1 inline-flex items-center gap-1 text-xs text-gray-dark md:text-sm">
                       <MapPin size={15} className="text-secondary" />
                       <span>{pet.location}</span>
