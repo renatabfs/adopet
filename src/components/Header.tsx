@@ -1,4 +1,4 @@
-import { Home, LogOut, Mail, User } from 'lucide-react';
+import { Heart, Home, LogOut, Mail, User } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Logo } from './Logo';
 import { useAuth } from '../hooks/useAuth';
@@ -45,49 +45,62 @@ export function Header({ showUser = false }: HeaderProps) {
         <div className="flex items-center gap-4 md:gap-6">
           <nav className="flex items-center gap-4 text-xs font-medium md:gap-6 md:text-sm" aria-label="Menu do responsável">
             <Link
-              to="/meus-pets"
-              className={`pb-0.5 transition-colors ${
-                pathname === '/meus-pets'
+              to="/favoritos"
+              className={`inline-flex items-center gap-1 pb-0.5 transition-colors ${pathname === '/favoritos'
                   ? 'border-b-2 border-primary font-semibold text-primary'
                   : 'text-gray-dark hover:text-primary'
-              }`}
+                }`}
+            >
+              <Heart
+                size={15}
+                className={pathname === '/favoritos' ? 'text-coral' : undefined}
+                fill={pathname === '/favoritos' ? 'currentColor' : 'none'}
+              />
+              <span>Favoritos</span>
+            </Link>
+            <Link
+              to="/meus-pets"
+              className={`pb-0.5 transition-colors ${pathname === '/meus-pets'
+                  ? 'border-b-2 border-primary font-semibold text-primary'
+                  : 'text-gray-dark hover:text-primary'
+                }`}
             >
               Meus pets
             </Link>
             <Link
               to="/pets/novo"
-              className={`pb-0.5 transition-colors ${
-                pathname === '/pets/novo'
+              className={`pb-0.5 transition-colors ${pathname === '/pets/novo'
                   ? 'border-b-2 border-primary font-semibold text-primary'
                   : 'text-gray-dark hover:text-primary'
-              }`}
+                }`}
             >
               Cadastrar pet
             </Link>
           </nav>
-        <div className="flex items-center gap-3">
-          <Link
-            to="/perfil"
-            className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border-2 border-secondary bg-white/10 text-secondary transition-transform hover:scale-105"
-            aria-label="Perfil do usuário"
-          >
-            {user?.avatar ? (
-              <img src={user.avatar} alt="Foto de perfil" className="h-full w-full object-cover" />
-            ) : (
-              <User size={22} />
-            )}
-          </Link>
 
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="flex h-9 w-9 items-center justify-center rounded-full text-secondary transition-colors hover:bg-secondary/10 cursor-pointer"
-            aria-label="Sair da conta"
-            title="Sair"
-          >
-            <LogOut size={18} />
-          </button>
-        </div>
+          <div className="flex items-center gap-3">
+            <Link
+              to="/perfil"
+              className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border-2 border-secondary bg-white/10 text-secondary transition-transform hover:scale-105"
+              aria-label="Perfil do usuário"
+            >
+              {user?.avatar ? (
+                <img src={user.avatar} alt="Foto de perfil" className="h-full w-full object-cover" />
+              ) : (
+                <User size={22} />
+              )}
+            </Link>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="flex h-9 w-9 items-center justify-center rounded-full text-secondary transition-colors hover:bg-secondary/10 cursor-pointer"
+              aria-label="Sair da conta"
+              title="Sair"
+            >
+              <LogOut size={18} />
+            </button>
+          </div>
         </div>
       )}
     </header>
