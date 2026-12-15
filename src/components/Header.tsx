@@ -5,40 +5,46 @@ import { useAuth } from '../hooks/useAuth';
 
 interface HeaderProps {
   showUser?: boolean;
+  showNav?: boolean;
 }
 
-export function Header({ showUser = false }: HeaderProps) {
+export function Header({ showUser = false, showNav = true }: HeaderProps) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const logoDestination = user ? '/pets' : '/';
 
   async function handleLogout() {
     await logout();
     navigate('/');
   }
   return (
-    <header className="relative z-20 flex w-full items-center justify-between px-6 py-8 md:px-12 lg:px-20">
+    <header className="relative z-20 flex w-full items-center justify-between px-6 py-5 md:px-12 lg:px-20">
       <div className="flex items-center gap-8 md:gap-12">
-        <Link to="/" aria-label="Página inicial AdoPet">
+        <Link
+          to={logoDestination}
+          aria-label={user ? 'Ir para catálogo de pets' : 'Página inicial AdoPet'}
+        >
           <Logo variant="cream" className="h-[31px] w-[128px] md:h-[31px]" />
         </Link>
-
-        <nav className="flex items-center gap-6" aria-label="Navegação principal">
-          <Link
-            to="/pets"
-            className="text-white transition-opacity hover:opacity-80"
-            aria-label="Lista de animais"
-          >
-            <Home size={22} />
-          </Link>
-          <Link
-            to="/contato"
-            className="text-white transition-opacity hover:opacity-80"
-            aria-label="Contato"
-          >
-            <Mail size={22} />
-          </Link>
-        </nav>
+        {showNav && (
+          <nav className="flex items-center gap-6" aria-label="Navegação principal">
+            <Link
+              to="/pets"
+              className="text-white transition-opacity hover:opacity-80"
+              aria-label="Lista de animais"
+            >
+              <Home size={22} />
+            </Link>
+            <Link
+              to="/contato"
+              className="text-white transition-opacity hover:opacity-80"
+              aria-label="Contato"
+            >
+              <Mail size={22} />
+            </Link>
+          </nav>
+        )}
       </div>
 
       {showUser && (
@@ -47,8 +53,8 @@ export function Header({ showUser = false }: HeaderProps) {
             <Link
               to="/favoritos"
               className={`inline-flex items-center gap-1 pb-0.5 transition-colors ${pathname === '/favoritos'
-                  ? 'border-b-2 border-primary font-semibold text-primary'
-                  : 'text-gray-dark hover:text-primary'
+                ? 'border-b-2 border-primary font-semibold text-primary'
+                : 'text-gray-dark hover:text-primary'
                 }`}
             >
               <Heart
@@ -61,8 +67,8 @@ export function Header({ showUser = false }: HeaderProps) {
             <Link
               to="/meus-pets"
               className={`pb-0.5 transition-colors ${pathname === '/meus-pets'
-                  ? 'border-b-2 border-primary font-semibold text-primary'
-                  : 'text-gray-dark hover:text-primary'
+                ? 'border-b-2 border-primary font-semibold text-primary'
+                : 'text-gray-dark hover:text-primary'
                 }`}
             >
               Meus pets
@@ -70,8 +76,8 @@ export function Header({ showUser = false }: HeaderProps) {
             <Link
               to="/pets/novo"
               className={`pb-0.5 transition-colors ${pathname === '/pets/novo'
-                  ? 'border-b-2 border-primary font-semibold text-primary'
-                  : 'text-gray-dark hover:text-primary'
+                ? 'border-b-2 border-primary font-semibold text-primary'
+                : 'text-gray-dark hover:text-primary'
                 }`}
             >
               Cadastrar pet
