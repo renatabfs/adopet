@@ -33,7 +33,7 @@ export function Register() {
   }
 
   return (
-    <Layout showPaws>
+    <Layout showPaws showNav={false}>
       <section className="flex w-full max-w-md flex-col items-center gap-6 py-4 text-center">
         <Logo variant="primary" className="text-4xl" />
 
