@@ -7,10 +7,11 @@ interface LayoutProps {
   children: ReactNode;
   variant?: 'primary' | 'light';
   showUser?: boolean;
+   showNav?: boolean;
   showPaws?: boolean;
 }
 
-export function Layout({ children, variant = 'light', showUser = false, showPaws = false, }: LayoutProps) {
+export function Layout({ children, variant = 'light', showUser = false, showNav = true, showPaws = false, }: LayoutProps) {
   const bgClass = variant === 'primary' ? 'bg-primary text-white' : 'bg-white text-gray-dark';
 
   return (
@@ -58,9 +59,9 @@ export function Layout({ children, variant = 'light', showUser = false, showPaws
         />
       )}
 
-      <Header showUser={showUser} />
+      <Header showUser={showUser} showNav={showNav}/>
 
-      <main className="relative z-10 flex flex-1 flex-col items-center px-6 pb-12 pt-14 md:px-12 md:pt-20">
+      <main className="relative z-10 flex flex-1 flex-col items-center px-6 pb-12 pt-6 md:px-12 md:pt-10">
         {children}
       </main>
 
