@@ -38,7 +38,7 @@ export function Pets() {
 
   return (
     <Layout showUser>
-      <section className="flex w-full max-w-6xl flex-col items-center gap-8 py-4">
+      <section className="flex w-full max-w-5xl flex-col items-center gap-8 py-4">
         <h1 className="text-center text-base font-normal text-primary md:text-lg">
           Olá! Veja os amigos disponíveis para adoção!
         </h1>
