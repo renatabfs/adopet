@@ -38,13 +38,17 @@ function formatPetAge(value: number, unit: PetAgeUnit): string {
     return `${value} ${value === 1 ? 'ano' : 'anos'}`;
 }
 
-function resolvePetImage(imagePath: string | null): string | undefined {
+function resolveStorageImage(bucket: string, imagePath: string | null | undefined): string | undefined {
     if (!imagePath) return undefined;
     if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
         return imagePath;
     }
-    const { data } = supabase.storage.from('pets').getPublicUrl(imagePath);
+    const { data } = supabase.storage.from(bucket).getPublicUrl(imagePath);
     return data.publicUrl;
+}
+
+function resolvePetImage(imagePath: string | null): string | undefined {
+    return resolveStorageImage('pets', imagePath);
 }
 
 function mapPetPhotos(rows?: PetPhotoRow[] | null): PetPhoto[] {
@@ -146,7 +150,7 @@ export const petService = {
             ...mapped,
             ownerName: ownerProfile?.name ?? 'Responsável pelo pet',
             ownerCity: ownerProfile?.city ?? undefined,
-            ownerAvatar: ownerProfile?.avatar_path ?? undefined,
+            ownerAvatar: resolveStorageImage('avatars', ownerProfile?.avatar_path),
         };
     },
 
