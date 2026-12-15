@@ -1,11 +1,13 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
+import { FavoritesProvider } from './contexts/FavoritesContext';
 import { ProtectedRoute } from './routes/ProtectedRoute';
 import { Home } from './pages/Home';
 import { Register } from './pages/Register';
 import { Login } from './pages/Login';
 import { Pets } from './pages/Pets';
 import { PetDetails } from './pages/PetDetails';
+import { Favorites } from './pages/Favorites';
 import { MyPets } from './pages/MyPets';
 import { NewPet } from './pages/NewPet';
 import { EditPet } from './pages/EditPet';
@@ -15,23 +17,26 @@ import { Profile } from './pages/Profile';
 export function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/cadastro" element={<Register />} />
-          <Route path="/login" element={<Login />} />
+      <FavoritesProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/cadastro" element={<Register />} />
+            <Route path="/login" element={<Login />} />
 
-          <Route element={<ProtectedRoute />}>
-            <Route path="/pets" element={<Pets />} />
-            <Route path="/meus-pets" element={<MyPets />} />
-            <Route path="/pets/novo" element={<NewPet />} />
-            <Route path="/pets/:id" element={<PetDetails />} />
-            <Route path="/pets/editar/:id" element={<EditPet />} />
-            <Route path="/contato" element={<Contact />} />
-            <Route path="/perfil" element={<Profile />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+            <Route element={<ProtectedRoute />}>
+              <Route path="/pets" element={<Pets />} />
+              <Route path="/favoritos" element={<Favorites />} />
+              <Route path="/meus-pets" element={<MyPets />} />
+              <Route path="/pets/novo" element={<NewPet />} />
+              <Route path="/pets/:id" element={<PetDetails />} />
+              <Route path="/pets/editar/:id" element={<EditPet />} />
+              <Route path="/contato" element={<Contact />} />
+              <Route path="/perfil" element={<Profile />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </FavoritesProvider>
     </AuthProvider>
   );
 }
