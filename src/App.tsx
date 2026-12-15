@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { HashRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { FavoritesProvider } from './contexts/FavoritesContext';
 import { ProtectedRoute } from './routes/ProtectedRoute';
@@ -18,7 +18,7 @@ export function App() {
   return (
     <AuthProvider>
       <FavoritesProvider>
-        <BrowserRouter>
+        <HashRouter>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/cadastro" element={<Register />} />
@@ -35,7 +35,7 @@ export function App() {
               <Route path="/perfil" element={<Profile />} />
             </Route>
           </Routes>
-        </BrowserRouter>
+        </HashRouter>
       </FavoritesProvider>
     </AuthProvider>
   );
