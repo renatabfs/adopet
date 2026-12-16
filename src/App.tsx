@@ -1,6 +1,7 @@
 import { HashRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { FavoritesProvider } from './contexts/FavoritesContext';
+import { ChatProvider } from './contexts/ChatContext';
 import { ProtectedRoute } from './routes/ProtectedRoute';
 import { PublicRoute } from './routes/PublicRoute';
 import { Home } from './pages/Home';
@@ -19,6 +20,7 @@ export function App() {
   return (
     <AuthProvider>
       <FavoritesProvider>
+        <ChatProvider>
         <HashRouter>
           <Routes>
             <Route element={<PublicRoute />}>
@@ -39,6 +41,7 @@ export function App() {
             </Route>
           </Routes>
         </HashRouter>
+        </ChatProvider>
       </FavoritesProvider>
     </AuthProvider>
   );
