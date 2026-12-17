@@ -133,18 +133,30 @@ export const petService = {
             throw new Error('Pet não encontrado.');
         }
 
-        interface OwnerProfileRow {
-            name: string;
+        interface PublicProfileRow {
+            id: string;
+            name: string | null;
             city: string | null;
             avatar_path: string | null;
         }
 
-        const row = data as unknown as PetRow & {
-            profiles?: OwnerProfileRow | OwnerProfileRow[] | null;
-        };
-
-        const ownerProfile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
+        const row = data as unknown as PetRow;
         const mapped = mapPetRow(row);
+
+        const { data: profilesData, error: profileError } = await supabase.rpc(
+            'get_public_profiles',
+            { p_user_ids: [row.owner_id] },
+        );
+
+        let ownerProfile: PublicProfileRow | undefined;
+
+        if (profileError) {
+            console.error('Erro ao buscar perfil público do responsável:', profileError);
+        } else if (Array.isArray(profilesData)) {
+            ownerProfile = (profilesData as PublicProfileRow[]).find(
+                (profile) => profile.id === row.owner_id,
+            );
+        }
 
         return {
             ...mapped,
