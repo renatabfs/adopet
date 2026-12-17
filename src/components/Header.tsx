@@ -2,6 +2,7 @@ import { Heart, Home, LogOut, Mail, User } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Logo } from './Logo';
 import { useAuth } from '../hooks/useAuth';
+import { useChat } from '../contexts/ChatContext';
 
 interface HeaderProps {
   showUser?: boolean;
@@ -10,9 +11,11 @@ interface HeaderProps {
 
 export function Header({ showUser = false, showNav = true }: HeaderProps) {
   const { user, logout } = useAuth();
+  const { totalUnreadCount } = useChat();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const logoDestination = user ? '/pets' : '/';
+  const mailDestination = user ? '/mensagens' : '/contato';
 
   async function handleLogout() {
     await logout();
@@ -37,11 +40,22 @@ export function Header({ showUser = false, showNav = true }: HeaderProps) {
               <Home size={22} />
             </Link>
             <Link
-              to="/contato"
-              className="text-white transition-opacity hover:opacity-80"
-              aria-label="Contato"
+              to={mailDestination}
+              className="relative inline-flex items-center text-white transition-opacity hover:opacity-80"
+              aria-label={
+                user
+                  ? totalUnreadCount > 0
+                    ? `Mensagens (${totalUnreadCount} não lidas)`
+                    : 'Mensagens'
+                  : 'Contato'
+              }
             >
               <Mail size={22} />
+              {user && totalUnreadCount > 0 && (
+                <span className="absolute -right-2.5 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-coral px-1 text-[10px] font-bold leading-none text-white shadow-xs">
+                  {totalUnreadCount > 99 ? '99+' : totalUnreadCount}
+                </span>
+              )}
             </Link>
           </nav>
         )}

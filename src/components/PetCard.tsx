@@ -1,7 +1,8 @@
 import { useState, type MouseEvent } from 'react';
 import { Heart, MessageCircle } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useFavorites } from '../contexts/FavoritesContext';
+import { useChat } from '../contexts/ChatContext';
 import { useAuth } from '../hooks/useAuth';
 import type { Pet } from '../types/pet';
 
@@ -19,7 +20,12 @@ const ACCENT_MAP = {
 export function PetCard({ pet, onFavoriteChange }: PetCardProps) {
   const { user } = useAuth();
   const { isFavorite, isToggling, toggleFavorite } = useFavorites();
+  const { startConversation } = useChat();
+  const navigate = useNavigate();
+
   const [favoriteError, setFavoriteError] = useState('');
+  const [startingChat, setStartingChat] = useState(false);
+  const [chatError, setChatError] = useState('');
 
   const isOwner = Boolean(user && user.id === pet.ownerId);
   const favorited = isFavorite(pet.id);
@@ -37,6 +43,34 @@ export function PetCard({ pet, onFavoriteChange }: PetCardProps) {
       onFavoriteChange?.(pet.id, nextState);
     } catch (err) {
       setFavoriteError(err instanceof Error ? err.message : 'Erro ao atualizar favorito.');
+    }
+  }
+
+  async function handleStartConversation(e: MouseEvent<HTMLButtonElement>) {
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (!user) {
+      navigate('/login');
+      return;
+    }
+
+    if (isOwner || startingChat) return;
+
+    if (!pet.ownerId) {
+      setChatError('Não foi possível identificar o responsável por este pet.');
+      return;
+    }
+
+    setChatError('');
+    setStartingChat(true);
+    try {
+      const conversation = await startConversation(pet.id, pet.ownerId);
+      navigate(`/mensagens/${conversation.id}`);
+    } catch (err) {
+      setChatError(err instanceof Error ? err.message : 'Não foi possível iniciar a conversa.');
+    } finally {
+      setStartingChat(false);
     }
   }
 
@@ -96,15 +130,22 @@ export function PetCard({ pet, onFavoriteChange }: PetCardProps) {
 
         <div className="mt-2">
           <p className="text-xs text-gray-dark">{pet.location}</p>
-          <Link
-            to={`/contato?pet=${encodeURIComponent(pet.name)}`}
-            className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-gray-dark transition-colors hover:text-primary"
-          >
-            <MessageCircle size={16} className="text-secondary" />
-            <span>Falar com responsável</span>
-          </Link>
+          {!isOwner && pet.status === 'available' && (
+            <button
+              type="button"
+              onClick={handleStartConversation}
+              disabled={startingChat}
+              className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-gray-dark transition-colors hover:text-primary cursor-pointer disabled:cursor-wait disabled:opacity-60"
+            >
+              <MessageCircle size={16} className="text-secondary" />
+              <span>{startingChat ? 'Abrindo conversa...' : 'Falar com responsável'}</span>
+            </button>
+          )}
           {favoriteError && (
             <p className="mt-1 text-[11px] text-coral">{favoriteError}</p>
+          )}
+          {chatError && (
+            <p className="mt-1 text-[11px] text-coral">{chatError}</p>
           )}
         </div>
       </div>

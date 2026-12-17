@@ -9,9 +9,10 @@ import {
   Pencil,
   User,
 } from 'lucide-react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Layout } from '../components/Layout';
 import { useFavorites } from '../contexts/FavoritesContext';
+import { useChat } from '../contexts/ChatContext';
 import { useAuth } from '../hooks/useAuth';
 import { petService } from '../services/petService';
 import type { Pet, PetStatus } from '../types/pet';
@@ -33,11 +34,16 @@ export function PetDetails() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const { isFavorite, isToggling, toggleFavorite } = useFavorites();
+  const { startConversation } = useChat();
+  const navigate = useNavigate();
+
   const [pet, setPet] = useState<Pet | null>(null);
   const [selectedPhotoUrl, setSelectedPhotoUrl] = useState<string | undefined>(undefined);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [favoriteError, setFavoriteError] = useState('');
+  const [startingChat, setStartingChat] = useState(false);
+  const [chatError, setChatError] = useState('');
 
   useEffect(() => {
     if (!id) return;
@@ -84,6 +90,33 @@ export function PetDetails() {
       await toggleFavorite(pet.id);
     } catch (err) {
       setFavoriteError(err instanceof Error ? err.message : 'Erro ao atualizar favorito.');
+    }
+  }
+
+  async function handleStartConversation() {
+    if (!pet) return;
+
+    if (!user) {
+      navigate('/login');
+      return;
+    }
+
+    if (isOwner || startingChat) return;
+
+    if (!pet.ownerId) {
+      setChatError('Não foi possível identificar o responsável por este pet.');
+      return;
+    }
+
+    setChatError('');
+    setStartingChat(true);
+    try {
+      const conversation = await startConversation(pet.id, pet.ownerId);
+      navigate(`/mensagens/${conversation.id}`);
+    } catch (err) {
+      setChatError(err instanceof Error ? err.message : 'Não foi possível iniciar a conversa.');
+    } finally {
+      setStartingChat(false);
     }
   }
 
@@ -217,8 +250,8 @@ export function PetDetails() {
                           }
                           aria-pressed={favorited}
                           className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer disabled:cursor-wait ${favorited
-                              ? 'border-coral/30 bg-coral/15 text-coral'
-                              : 'border-gray-medium/60 bg-white text-gray-dark hover:border-coral hover:text-coral'
+                            ? 'border-coral/30 bg-coral/15 text-coral'
+                            : 'border-gray-medium/60 bg-white text-gray-dark hover:border-coral hover:text-coral'
                             }`}
                         >
                           <Heart
@@ -265,18 +298,22 @@ export function PetDetails() {
                   </div>
 
                   {currentStatus === 'available' ? (
-                    <div className="flex flex-col gap-1.5">
-                      <Link
-                        to={`/contato?pet=${encodeURIComponent(pet.name)}`}
-                        className="flex w-full items-center justify-center gap-2 rounded-md bg-coral px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition-opacity hover:opacity-90"
-                      >
-                        <MessageCircle size={18} />
-                        <span>Quero adotar</span>
-                      </Link>
-                      <p className="text-center text-[11px] text-gray-dark/80">
-                        Ao clicar, você inicia uma conversa com quem cuida de {pet.name}.
-                      </p>
-                    </div>
+                    !isOwner && (
+                      <div className="flex flex-col gap-1.5">
+                        <button
+                          type="button"
+                          onClick={handleStartConversation}
+                          disabled={startingChat}
+                          className="flex w-full items-center justify-center gap-2 rounded-md bg-coral px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-coral-hover cursor-pointer disabled:cursor-wait disabled:opacity-60"
+                        >
+                          <MessageCircle size={18} />
+                          <span>{startingChat ? 'Abrindo conversa...' : 'Quero adotar'}</span>
+                        </button>
+                        <p className="text-center text-[11px] text-gray-dark/80">
+                          Ao clicar, você inicia uma conversa com quem cuida de {pet.name}.
+                        </p>
+                      </div>
+                    )
                   ) : (
                     <div className="rounded-md bg-gray-light px-4 py-3 text-center text-xs font-medium text-gray-dark">
                       {currentStatus === 'pending' &&
@@ -286,6 +323,10 @@ export function PetDetails() {
                       {currentStatus === 'archived' &&
                         'Este anúncio está arquivado e indisponível no momento.'}
                     </div>
+                  )}
+
+                  {chatError && (
+                    <p className="text-center text-xs text-coral">{chatError}</p>
                   )}
                 </div>
 
@@ -318,13 +359,17 @@ export function PetDetails() {
                     </div>
                   </div>
 
-                  <Link
-                    to={`/contato?pet=${encodeURIComponent(pet.name)}`}
-                    className="inline-flex w-fit items-center gap-1.5 rounded-md border border-gray-medium/60 bg-white px-4 py-2 text-xs font-medium text-gray-dark transition-colors hover:border-primary hover:text-primary"
-                  >
-                    <MessageCircle size={14} className="text-secondary" />
-                    <span>Falar com responsável</span>
-                  </Link>
+                  {currentStatus === 'available' && !isOwner && (
+                    <button
+                      type="button"
+                      onClick={handleStartConversation}
+                      disabled={startingChat}
+                      className="inline-flex w-fit items-center gap-1.5 rounded-md border border-gray-medium/60 bg-white px-4 py-2 text-xs font-medium text-gray-dark transition-colors hover:border-primary hover:text-primary cursor-pointer disabled:cursor-wait disabled:opacity-60"
+                    >
+                      <MessageCircle size={14} className="text-secondary" />
+                      <span>{startingChat ? 'Abrindo conversa...' : 'Falar com responsável'}</span>
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

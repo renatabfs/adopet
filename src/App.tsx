@@ -15,32 +15,36 @@ import { NewPet } from './pages/NewPet';
 import { EditPet } from './pages/EditPet';
 import { Contact } from './pages/Contact';
 import { Profile } from './pages/Profile';
+import { Inbox } from './pages/Inbox';
+import { ConversationPage } from './pages/Conversation';
 
 export function App() {
   return (
     <AuthProvider>
       <FavoritesProvider>
         <ChatProvider>
-        <HashRouter>
-          <Routes>
-            <Route element={<PublicRoute />}>
-              <Route path="/" element={<Home />} />
-              <Route path="/cadastro" element={<Register />} />
-              <Route path="/login" element={<Login />} />
-            </Route>
+          <HashRouter>
+            <Routes>
+              <Route element={<PublicRoute />}>
+                <Route path="/" element={<Home />} />
+                <Route path="/cadastro" element={<Register />} />
+                <Route path="/login" element={<Login />} />
+              </Route>
 
-            <Route element={<ProtectedRoute />}>
-              <Route path="/pets" element={<Pets />} />
-              <Route path="/favoritos" element={<Favorites />} />
-              <Route path="/meus-pets" element={<MyPets />} />
-              <Route path="/pets/novo" element={<NewPet />} />
-              <Route path="/pets/:id" element={<PetDetails />} />
-              <Route path="/pets/editar/:id" element={<EditPet />} />
-              <Route path="/contato" element={<Contact />} />
-              <Route path="/perfil" element={<Profile />} />
-            </Route>
-          </Routes>
-        </HashRouter>
+              <Route element={<ProtectedRoute />}>
+                <Route path="/pets" element={<Pets />} />
+                <Route path="/favoritos" element={<Favorites />} />
+                <Route path="/meus-pets" element={<MyPets />} />
+                <Route path="/pets/novo" element={<NewPet />} />
+                <Route path="/pets/:id" element={<PetDetails />} />
+                <Route path="/pets/editar/:id" element={<EditPet />} />
+                <Route path="/contato" element={<Contact />} />
+                <Route path="/perfil" element={<Profile />} />
+                <Route path="/mensagens" element={<Inbox />} />
+                <Route path="/mensagens/:id" element={<ConversationPage />} />
+              </Route>
+            </Routes>
+          </HashRouter>
         </ChatProvider>
       </FavoritesProvider>
     </AuthProvider>
