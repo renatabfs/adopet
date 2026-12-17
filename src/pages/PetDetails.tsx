@@ -359,7 +359,7 @@ export function PetDetails() {
                     </div>
                   </div>
 
-                  {!isOwner && (
+                  {currentStatus === 'available' && !isOwner && (
                     <button
                       type="button"
                       onClick={handleStartConversation}
