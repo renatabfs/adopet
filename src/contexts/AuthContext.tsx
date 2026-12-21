@@ -1,13 +1,13 @@
 import { createContext, useEffect, useState, type ReactNode } from 'react';
 import { authService } from '../services/authService';
 import { supabase } from '../services/supabase';
-import type { LoginPayload, RegisterPayload, UpdateProfilePayload, User } from '../types/auth';
+import type { LoginPayload, RegisterPayload, RegisterResult, UpdateProfilePayload, User } from '../types/auth';
 
 interface AuthContextData {
   user: User | null;
   isAuthenticated: boolean;
   loading: boolean;
-  register: (payload: RegisterPayload) => Promise<void>;
+  register: (payload: RegisterPayload) => Promise<RegisterResult>;
   login: (payload: LoginPayload) => Promise<void>;
   updateProfile: (payload: UpdateProfilePayload) => Promise<void>;
   logout: () => Promise<void>;
@@ -67,8 +67,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   async function register(payload: RegisterPayload) {
-    const newUser = await authService.register(payload);
-    setUser(newUser);
+    const result = await authService.register(payload);
+    if (result.user) {
+      setUser(result.user);
+    }
   }
 
   async function login(payload: LoginPayload) {
