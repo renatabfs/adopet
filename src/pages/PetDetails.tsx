@@ -359,17 +359,29 @@ export function PetDetails() {
                     </div>
                   </div>
 
-                  {currentStatus === 'available' && !isOwner && (
-                    <button
-                      type="button"
-                      onClick={handleStartConversation}
-                      disabled={startingChat}
-                      className="inline-flex w-fit items-center gap-1.5 rounded-md border border-gray-medium/60 bg-white px-4 py-2 text-xs font-medium text-gray-dark transition-colors hover:border-primary hover:text-primary cursor-pointer disabled:cursor-wait disabled:opacity-60"
-                    >
-                      <MessageCircle size={14} className="text-secondary" />
-                      <span>{startingChat ? 'Abrindo conversa...' : 'Falar com responsável'}</span>
-                    </button>
-                  )}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {pet.ownerId && (
+                      <Link
+                        to={`/perfil/${pet.ownerId}`}
+                        className="inline-flex w-fit items-center gap-1.5 rounded-md border border-gray-medium/60 bg-white px-4 py-2 text-xs font-medium text-gray-dark transition-colors hover:border-primary hover:text-primary"
+                      >
+                        <User size={14} className="text-primary" />
+                        <span>Ver perfil</span>
+                      </Link>
+                    )}
+
+                    {currentStatus === 'available' && !isOwner && (
+                      <button
+                        type="button"
+                        onClick={handleStartConversation}
+                        disabled={startingChat}
+                        className="inline-flex w-fit items-center gap-1.5 rounded-md border border-gray-medium/60 bg-white px-4 py-2 text-xs font-medium text-gray-dark transition-colors hover:border-primary hover:text-primary cursor-pointer disabled:cursor-wait disabled:opacity-60"
+                      >
+                        <MessageCircle size={14} className="text-secondary" />
+                        <span>{startingChat ? 'Abrindo conversa...' : 'Falar com responsável'}</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
