@@ -164,6 +164,7 @@ export const authService = {
     const { avatar, accountType, organization, ...rest } = payload;
     const dbPayload = {
       ...rest,
+      account_type: accountType,
       ...(avatar !== undefined ? { avatar_path: avatar } : {}),
     };
 
