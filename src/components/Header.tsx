@@ -10,7 +10,7 @@ interface HeaderProps {
 }
 
 export function Header({ showUser = false, showNav = true }: HeaderProps) {
-  const { user, logout } = useAuth();
+  const { user, isAdmin, logout } = useAuth();
   const { totalUnreadCount } = useChat();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -96,6 +96,17 @@ export function Header({ showUser = false, showNav = true }: HeaderProps) {
             >
               Cadastrar pet
             </Link>
+            {isAdmin && (
+              <Link
+                to="/admin/verificacoes"
+                className={`pb-0.5 transition-colors ${pathname === '/admin/verificacoes'
+                  ? 'border-b-2 border-primary font-semibold text-primary'
+                  : 'text-gray-dark hover:text-primary'
+                  }`}
+              >
+                Verificações
+              </Link>
+            )}
           </nav>
 
           <div className="flex items-center gap-3">
