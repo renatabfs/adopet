@@ -15,6 +15,7 @@ import { NewPet } from './pages/NewPet';
 import { EditPet } from './pages/EditPet';
 import { Contact } from './pages/Contact';
 import { Profile } from './pages/Profile';
+import { PublicProfile } from './pages/PublicProfile';
 import { Inbox } from './pages/Inbox';
 import { ConversationPage } from './pages/Conversation';
 
@@ -25,6 +26,7 @@ export function App() {
         <ChatProvider>
           <HashRouter>
             <Routes>
+              <Route path="/perfil/:id" element={<PublicProfile />} />
               <Route element={<PublicRoute />}>
                 <Route path="/" element={<Home />} />
                 <Route path="/cadastro" element={<Register />} />
