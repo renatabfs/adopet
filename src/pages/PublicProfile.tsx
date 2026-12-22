@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { AtSign, BadgeCheck, Globe, Mail, MapPin, Phone, User } from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { getPublicProfileDetail } from '../services/publicProfileService';
+import { petService } from '../services/petService';
 import type { AccountType, PublicProfileDetail } from '../types/auth';
+import type { Pet } from '../types/pet';
 
 const ACCOUNT_TYPE_LABEL: Record<AccountType, string> = {
     person: 'Pessoa',
@@ -14,6 +16,7 @@ const ACCOUNT_TYPE_LABEL: Record<AccountType, string> = {
 export function PublicProfile() {
     const { id } = useParams<{ id: string }>();
     const [profile, setProfile] = useState<PublicProfileDetail | null>(null);
+    const [pets, setPets] = useState<Pet[]>([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -24,9 +27,15 @@ export function PublicProfile() {
 
         let active = true;
         setLoading(true);
-        getPublicProfileDetail(id)
-            .then((data) => {
-                if (active) setProfile(data);
+        Promise.all([
+            getPublicProfileDetail(id),
+            petService.listAvailablePetsByOwner(id).catch(() => [] as Pet[]),
+        ])
+            .then(([profileData, petsData]) => {
+                if (active) {
+                    setProfile(profileData);
+                    setPets(petsData);
+                }
             })
             .finally(() => {
                 if (active) setLoading(false);
@@ -139,6 +148,44 @@ export function PublicProfile() {
                                 )}
                             </div>
                         )}
+                        <div className="flex flex-col gap-3 border-t border-gray-medium/30 pt-4">
+                            <h2 className="text-sm font-semibold text-primary">
+                                Pets disponíveis para adoção ({pets.length})
+                            </h2>
+
+                            {pets.length === 0 ? (
+                                <p className="text-xs text-gray-medium">
+                                    Nenhum pet disponível para adoção no momento.
+                                </p>
+                            ) : (
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                    {pets.map((pet) => (
+                                        <Link
+                                            key={pet.id}
+                                            to={`/pets/${pet.id}`}
+                                            className="flex items-center gap-3 rounded-md bg-white p-3 shadow-sm transition-colors hover:ring-2 hover:ring-primary/30"
+                                        >
+                                            <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-md bg-secondary/15 text-lg font-bold text-secondary">
+                                                {pet.image ? (
+                                                    <img
+                                                        src={pet.image}
+                                                        alt={pet.name}
+                                                        className="h-full w-full object-cover"
+                                                    />
+                                                ) : (
+                                                    <span>{pet.name[0]}</span>
+                                                )}
+                                            </div>
+                                            <div className="min-w-0 flex-1">
+                                                <p className="truncate text-sm font-semibold text-primary">{pet.name}</p>
+                                                <p className="truncate text-xs text-gray-dark">{pet.age} · {pet.size}</p>
+                                                <p className="truncate text-[11px] text-gray-medium">{pet.location}</p>
+                                            </div>
+                                        </Link>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
                     </div>
                 )}
             </section>
