@@ -66,11 +66,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  async function register(payload: RegisterPayload) {
+  async function register(payload: RegisterPayload): Promise<RegisterResult> {
     const result = await authService.register(payload);
     if (result.user) {
       setUser(result.user);
     }
+    return result;
   }
 
   async function login(payload: LoginPayload) {
