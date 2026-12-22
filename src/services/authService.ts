@@ -245,6 +245,25 @@ export const authService = {
     return `${data.publicUrl}?t=${Date.now()}`;
   },
 
+  async checkIsAdmin(userId: string): Promise<boolean> {
+    try {
+      const { data, error } = await supabase
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', userId)
+        .eq('role', 'admin')
+        .maybeSingle();
+
+      if (error || !data) {
+        return false;
+      }
+
+      return data.role === 'admin';
+    } catch {
+      return false;
+    }
+  },
+
   async logout(): Promise<void> {
     const { error } = await supabase.auth.signOut();
     if (error) {
